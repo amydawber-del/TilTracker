@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TiL Tracker | Street Training</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --s-navy:#12152A;--s-navy-mid:#1C2040;--s-navy-border:#2A2F52;
+  --s-purple:#5B4BE7;--s-purple-hover:#4A3BCF;--s-purple-deep:#3D30B5;
+  --s-lavender:#EEF0FF;--s-lavender-mid:#E4E7FF;--s-lavender-dark:#C8CCFF;
+  --s-white:#FFFFFF;--s-surface:#F7F8FC;--s-border:#E8EAF0;--s-border-mid:#D4D7E5;
+  --s-text-primary:#12152A;--s-text-secondary:#4A4F70;--s-text-muted:#6B7092;--s-text-faint:#A8ADCA;
+  --s-green:#0B8A60;--s-green-bg:#E8F9F3;--s-amber:#B45F06;--s-amber-bg:#FEF3CD;
+  --s-red:#C8243F;--s-red-bg:#FDEAED;
+  --s-shadow-sm:0 1px 3px rgba(18,21,42,.06),0 1px 2px rgba(18,21,42,.04);
+  --s-shadow-md:0 4px 16px rgba(18,21,42,.08),0 1px 4px rgba(18,21,42,.05);
+  --s-shadow-lg:0 12px 40px rgba(18,21,42,.18),0 2px 8px rgba(18,21,42,.06);
+  --r-sm:6px;--r-md:10px;--r-lg:14px;--r-xl:18px;
+  --font:'DM Sans','Helvetica Neue',Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font);font-size:14px;line-height:1.55;color:var(--s-text-primary);background:var(--s-surface);min-height:100vh;-webkit-font-smoothing:antialiased;}
+button,input,select,textarea{font-family:inherit;}
+.hidden{display:none !important;}
+
+/* ── SIDEBAR (matches Training Dashboard) ── */
+.icon-sidebar{position:fixed;top:0;left:0;width:68px;height:100vh;background:var(--s-navy);border-right:1px solid var(--s-navy-border);z-index:150;display:flex;flex-direction:column;align-items:center;padding:14px 0 18px;gap:4px;}
+.side-logo{width:38px;height:38px;border-radius:10px;background:var(--s-purple);color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;flex-shrink:0;}
+.side-logo span{color:var(--s-lavender-dark);}
+.side-divider{width:32px;height:1px;background:rgba(255,255,255,.1);margin:8px 0;flex-shrink:0;}
+.side-spacer{flex:1 1 auto;}
+.side-icon{position:relative;width:42px;height:42px;border-radius:10px;background:transparent;border:none;color:rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;transition:background .15s,color .15s;flex-shrink:0;}
+.side-icon svg{width:20px;height:20px;}
+.side-icon:hover{background:rgba(91,75,231,.22);color:#fff;}
+.side-icon.active{background:var(--s-purple);color:#fff;box-shadow:0 2px 10px rgba(91,75,231,.5);}
+.side-icon.danger:hover{background:rgba(220,47,75,.2);color:#fca5a5;}
+.side-count{position:absolute;top:2px;right:2px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#e53935;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid var(--s-navy);}
+.side-icon[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:56px;top:50%;transform:translateY(-50%);background:var(--s-navy-mid);color:#fff;font-size:11px;font-weight:600;padding:6px 11px;border-radius:6px;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.35);pointer-events:none;z-index:300;}
+
+/* ── HEADER ── */
+.app{padding-left:68px;}
+header{background:var(--s-navy);height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:100;border-bottom:1px solid var(--s-navy-border);gap:12px;}
+.hdr-left{display:flex;align-items:center;gap:12px;min-width:0;}
+.hdr-logo{font-size:15px;font-weight:700;color:#fff;letter-spacing:-.3px;white-space:nowrap;}
+.hdr-logo span{color:var(--s-purple);}
+.hdr-div{width:1px;height:18px;background:rgba(255,255,255,.15);}
+.hdr-title{font-size:14px;font-weight:600;color:#fff;white-space:nowrap;}
+.hdr-right{display:flex;align-items:center;gap:10px;}
+.sync-badge{display:flex;align-items:center;gap:6px;font-size:11px;color:rgba(255,255,255,.6);white-space:nowrap;}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#f1c238;}
+.sync-dot.ok{background:#34d399;} .sync-dot.error{background:#f87171;} .sync-dot.saving{animation:pulse .8s ease infinite;}
+@keyframes pulse{50%{opacity:.35}}
+.user-pill{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:20px;padding:3px 12px 3px 4px;color:#fff;font-size:12px;font-weight:600;}
+.avatar{width:26px;height:26px;border-radius:50%;background:var(--s-purple);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.avatar.lg{width:36px;height:36px;font-size:12px;}
+.avatar.soft{background:var(--s-lavender-mid);color:var(--s-purple-deep);}
+
+/* ── PAGE ── */
+.page{max-width:1180px;margin:0 auto;padding:26px 28px 60px;}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap;}
+.page-title{font-size:24px;font-weight:700;letter-spacing:-.5px;}
+.page-sub{font-size:13px;color:var(--s-text-muted);margin-top:2px;}
+.card{background:#fff;border:1px solid var(--s-border);border-radius:var(--r-lg);box-shadow:var(--s-shadow-sm);padding:20px;}
+.card + .card{margin-top:16px;}
+.card-hdr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+.card-title{font-size:15px;font-weight:700;}
+.card-meta{font-size:12px;color:var(--s-text-muted);}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:8px;padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s,box-shadow .15s,transform .08s,border-color .15s;white-space:nowrap;}
+.btn:active{transform:scale(.97);}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.btn-primary{background:var(--s-purple);color:#fff;box-shadow:0 2px 6px rgba(91,75,231,.3);}
+.btn-primary:hover:not(:disabled){background:var(--s-purple-hover);}
+.btn-light{background:#fff;color:var(--s-text-primary);border:1.5px solid var(--s-border-mid);}
+.btn-light:hover:not(:disabled){border-color:var(--s-purple);color:var(--s-purple);}
+.btn-green{background:var(--s-green);color:#fff;}
+.btn-green:hover:not(:disabled){background:#08744f;}
+.btn-red-outline{background:#fff;color:var(--s-red);border:1.5px solid #f3b6c0;}
+.btn-red-outline:hover:not(:disabled){background:var(--s-red-bg);}
+.btn-sm{padding:6px 11px;font-size:12px;border-radius:7px;}
+.btn-lg{padding:13px 20px;font-size:14px;border-radius:10px;width:100%;}
+.icon-btn{background:none;border:none;color:var(--s-text-muted);cursor:pointer;padding:5px 7px;border-radius:6px;font-size:12px;font-weight:600;}
+.icon-btn:hover{background:var(--s-surface);color:var(--s-text-primary);}
+.icon-btn.del:hover{background:var(--s-red-bg);color:var(--s-red);}
+
+/* ── BALANCE HERO ── */
+.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-bottom:16px;}
+.balance-card{background:linear-gradient(140deg,var(--s-navy) 0%,#262066 100%);color:#fff;border-radius:var(--r-xl);padding:24px 26px;position:relative;overflow:hidden;box-shadow:var(--s-shadow-md);}
+.balance-card::after{content:'';position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:rgba(91,75,231,.35);}
+.balance-label{font-size:12px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:rgba(255,255,255,.65);position:relative;z-index:1;}
+.balance-value{font-size:44px;font-weight:700;letter-spacing:-1.5px;line-height:1.1;margin:6px 0 2px;position:relative;z-index:1;}
+.balance-value.neg{color:#fca5a5;}
+.balance-days{font-size:13px;color:rgba(255,255,255,.7);position:relative;z-index:1;}
+.balance-pending{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;position:relative;z-index:1;}
+.pend-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:4px 11px;font-size:12px;font-weight:500;color:rgba(255,255,255,.9);}
+.pend-chip b{font-weight:700;color:#fff;}
+.balance-actions{display:flex;gap:10px;margin-top:20px;position:relative;z-index:1;flex-wrap:wrap;}
+.balance-actions .btn-light{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff;}
+.balance-actions .btn-light:hover{background:rgba(255,255,255,.2);color:#fff;border-color:rgba(255,255,255,.4);}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.stat{background:#fff;border:1px solid var(--s-border);border-radius:var(--r-lg);padding:16px 18px;box-shadow:var(--s-shadow-sm);}
+.stat-label{font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--s-text-muted);}
+.stat-value{font-size:22px;font-weight:700;letter-spacing:-.5px;margin-top:4px;}
+.stat-sub{font-size:12px;color:var(--s-text-muted);}
+.c-green{color:var(--s-green);} .c-red{color:var(--s-red);} .c-amber{color:var(--s-amber);} .c-purple{color:var(--s-purple);}
+
+.chart-wrap{position:relative;height:220px;}
+
+/* ── FILTERS ── */
+.seg{display:inline-flex;background:var(--s-surface);border:1px solid var(--s-border);border-radius:9px;padding:3px;gap:2px;flex-wrap:wrap;}
+.seg button{border:none;background:none;padding:6px 12px;border-radius:7px;font-size:12px;font-weight:600;color:var(--s-text-muted);cursor:pointer;}
+.seg button.active{background:#fff;color:var(--s-purple);box-shadow:var(--s-shadow-sm);}
+
+/* ── ENTRY LIST ── */
+.entry{display:grid;grid-template-columns:44px 1fr auto auto;gap:14px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--s-border);}
+.entry:last-child{border-bottom:none;}
+.entry-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;}
+.entry-icon.earned{background:var(--s-green-bg);color:var(--s-green);}
+.entry-icon.taken{background:var(--s-lavender);color:var(--s-purple);}
+.entry-main{min-width:0;}
+.entry-title{font-size:14px;font-weight:600;}
+.entry-meta{font-size:12px;color:var(--s-text-muted);}
+.entry-note{font-size:12px;color:var(--s-text-secondary);margin-top:3px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.entry-hrs{font-size:15px;font-weight:700;text-align:right;white-space:nowrap;}
+.entry-hrs .badge{margin-top:4px;}
+.entry-actions{display:flex;gap:2px;justify-content:flex-end;}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap;}
+.badge-approved{background:var(--s-green-bg);color:var(--s-green);}
+.badge-pending{background:var(--s-amber-bg);color:var(--s-amber);}
+.badge-declined{background:var(--s-red-bg);color:var(--s-red);}
+.badge-role{background:var(--s-lavender);color:var(--s-purple-deep);text-transform:capitalize;}
+.empty{padding:36px 10px;text-align:center;color:var(--s-text-muted);font-size:13px;}
+.empty .big{font-size:28px;margin-bottom:6px;}
+
+/* ── APPROVALS ── */
+.appr-card{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:start;padding:18px;border:1px solid var(--s-border);border-radius:var(--r-lg);background:#fff;box-shadow:var(--s-shadow-sm);margin-bottom:12px;}
+.appr-who{font-weight:700;font-size:14px;}
+.appr-line{font-size:13px;color:var(--s-text-secondary);margin-top:2px;}
+.appr-note{margin-top:8px;background:var(--s-surface);border:1px solid var(--s-border);border-radius:8px;padding:9px 12px;font-size:13px;color:var(--s-text-secondary);white-space:pre-wrap;}
+.appr-bal{font-size:12px;color:var(--s-text-muted);margin-top:8px;}
+.appr-bal b{color:var(--s-text-primary);}
+.appr-btns{display:flex;flex-direction:column;gap:8px;min-width:110px;}
+.type-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700;}
+.type-pill.earned{background:var(--s-green-bg);color:var(--s-green);}
+.type-pill.taken{background:var(--s-lavender);color:var(--s-purple-deep);}
+
+/* ── TEAM ── */
+.tbl-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{text-align:left;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--s-text-muted);padding:9px 10px;border-bottom:1px solid var(--s-border);white-space:nowrap;}
+td{padding:11px 10px;border-bottom:1px solid var(--s-border);white-space:nowrap;}
+tbody tr{cursor:pointer;transition:background .12s;}
+tbody tr:hover{background:var(--s-surface);}
+tbody tr.selected{background:var(--s-lavender);}
+.name-cell{display:flex;align-items:center;gap:9px;font-weight:600;}
+.health{font-size:12px;font-weight:600;}
+.action-item{padding:10px 12px;border-radius:8px;font-size:13px;margin-bottom:6px;background:var(--s-surface);border:1px solid var(--s-border);}
+.action-item.danger{background:var(--s-red-bg);border-color:#f6c6ce;}
+.action-item.warn{background:var(--s-amber-bg);border-color:#f5dc8f;}
+.action-item.ok{background:var(--s-green-bg);border-color:#bfe9d8;}
+
+/* ── MODALS ── */
+.overlay{position:fixed;inset:0;background:rgba(18,21,42,.55);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(2px);}
+.overlay.open{display:flex;animation:fade .15s ease;}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal{background:#fff;border-radius:var(--r-xl);width:100%;max-width:460px;max-height:calc(100vh - 40px);overflow-y:auto;box-shadow:var(--s-shadow-lg);padding:26px 26px 22px;animation:rise .18s ease;}
+@keyframes rise{from{transform:translateY(10px);opacity:.6}to{transform:none;opacity:1}}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.modal-title{font-size:22px;font-weight:700;letter-spacing:-.5px;}
+.modal-close{background:none;border:none;font-size:15px;color:var(--s-text-secondary);cursor:pointer;font-weight:500;padding:4px 6px;border-radius:6px;}
+.modal-close:hover{background:var(--s-surface);}
+.summary-banner{border-radius:10px;padding:11px 14px;text-align:center;font-size:14px;font-weight:600;margin-bottom:6px;background:var(--s-lavender);color:var(--s-purple-deep);border:1px solid var(--s-lavender-dark);}
+.summary-banner.earned{background:var(--s-green-bg);color:var(--s-green);border-color:#bfe9d8;}
+.summary-banner.neg{background:var(--s-red-bg);color:var(--s-red);border-color:#f6c6ce;}
+.summary-sub{font-size:12px;color:var(--s-text-muted);text-align:center;margin-bottom:16px;min-height:4px;}
+.bal-strip{display:flex;justify-content:space-between;align-items:center;background:var(--s-surface);border:1px solid var(--s-border);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13px;color:var(--s-text-secondary);}
+.bal-strip b{font-size:15px;color:var(--s-text-primary);}
+.field{margin-bottom:16px;}
+.field label,.field .lbl{display:block;font-size:15px;font-weight:500;margin-bottom:7px;color:var(--s-text-primary);}
+.field .req{color:var(--s-red);}
+.field .opt{font-size:12px;color:var(--s-text-muted);font-weight:400;}
+.inp{width:100%;border:1.5px solid var(--s-border-mid);border-radius:8px;padding:10px 13px;font-size:14px;color:var(--s-text-primary);background:#fff;transition:border-color .15s,box-shadow .15s;outline:none;}
+.inp:focus{border-color:var(--s-purple);box-shadow:0 0 0 3px var(--s-lavender);}
+.inp.invalid{border-color:var(--s-red);box-shadow:0 0 0 3px var(--s-red-bg);}
+textarea.inp{min-height:72px;resize:vertical;}
+select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' stroke='%234A4F70' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px;}
+.hm-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.hm-box{position:relative;}
+.hm-box .inp{padding-right:52px;}
+.hm-box .unit{position:absolute;right:13px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--s-text-muted);pointer-events:none;}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;}
+.chip{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--s-border);background:var(--s-surface);color:var(--s-text-secondary);border-radius:20px;padding:4px 11px;font-size:12px;font-weight:600;cursor:pointer;transition:all .12s;}
+.chip:hover{border-color:var(--s-lavender-dark);}
+.chip.active{background:var(--s-lavender);border-color:var(--s-purple);color:var(--s-purple-deep);}
+.day-flags{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}
+.flag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--s-surface);color:var(--s-text-muted);border:1px solid var(--s-border);}
+.flag.we{background:var(--s-amber-bg);color:var(--s-amber);border-color:#f5dc8f;}
+.flag.bh{background:var(--s-red-bg);color:var(--s-red);border-color:#f6c6ce;}
+.field-err{font-size:12px;color:var(--s-red);margin-top:5px;display:none;}
+.field-err.show{display:block;}
+.warn-box{background:var(--s-red-bg);border:1px solid #f6c6ce;border-radius:10px;padding:11px 13px;font-size:13px;color:var(--s-red);margin-bottom:14px;}
+.warn-box label{display:flex;gap:8px;align-items:flex-start;margin-top:8px;color:var(--s-text-secondary);font-size:12px;cursor:pointer;}
+.info-box{background:var(--s-amber-bg);border:1px solid #f5dc8f;border-radius:10px;padding:10px 13px;font-size:12px;color:#7a4504;margin-bottom:14px;}
+.away-title{font-size:13px;color:var(--s-text-secondary);margin:4px 0 8px;}
+.away-list{max-height:180px;overflow-y:auto;border-top:1px solid var(--s-border);margin-bottom:18px;}
+.away-item{display:flex;align-items:center;gap:11px;padding:9px 2px;border-bottom:1px solid var(--s-border);}
+.away-name{font-size:14px;}
+.away-when{font-size:13px;font-weight:700;}
+.away-empty{font-size:13px;color:var(--s-text-muted);padding:10px 2px;}
+.ctx-grid{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13px;margin-bottom:14px;}
+.ctx-grid span:nth-child(odd){color:var(--s-text-muted);}
+.ctx-grid span:nth-child(even){font-weight:600;text-align:right;}
+
+/* ── LOGIN ── */
+.login-screen{position:fixed;inset:0;background:linear-gradient(135deg,#12152A 0%,#1E1848 100%);z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;}
+.login-logo{font-size:20px;font-weight:700;color:#fff;letter-spacing:-.5px;margin-bottom:6px;}
+.login-logo span{color:var(--s-purple);}
+.login-tag{font-size:13px;color:rgba(255,255,255,.5);margin-bottom:28px;}
+.login-card{background:#fff;border-radius:var(--r-xl);padding:30px 28px;width:100%;max-width:360px;box-shadow:0 20px 60px rgba(0,0,0,.4);}
+.login-h{font-size:20px;font-weight:700;margin-bottom:4px;}
+.login-sub{font-size:13px;color:var(--s-text-muted);margin-bottom:18px;}
+.login-status{display:flex;align-items:center;gap:8px;font-size:12px;padding:8px 11px;border-radius:8px;margin-bottom:12px;background:var(--s-surface);border:1px solid var(--s-border);color:var(--s-text-secondary);}
+.login-status .dot{width:8px;height:8px;border-radius:50%;background:#f1c238;flex-shrink:0;}
+.login-status.loading .dot{animation:pulse .8s ease infinite;}
+.login-status.ok{background:var(--s-green-bg);border-color:#bfe9d8;color:var(--s-green);} .login-status.ok .dot{background:var(--s-green);}
+.login-status.error{background:var(--s-red-bg);border-color:#f6c6ce;color:var(--s-red);} .login-status.error .dot{background:var(--s-red);}
+.sugg-wrap{position:relative;}
+.sugg{display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid var(--s-border);border-radius:10px;box-shadow:var(--s-shadow-md);max-height:240px;overflow-y:auto;z-index:5;}
+.sugg.open{display:block;}
+.sugg-item{display:flex;align-items:center;gap:9px;padding:9px 12px;cursor:pointer;font-size:13px;font-weight:600;}
+.sugg-item:hover{background:var(--s-lavender);}
+.sugg-none{padding:10px 12px;font-size:13px;color:var(--s-text-muted);}
+.pin-dots{display:flex;gap:14px;justify-content:center;margin:8px 0 6px;}
+.pin-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--s-border-mid);transition:all .12s;}
+.pin-dot.filled{background:var(--s-purple);border-color:var(--s-purple);}
+.pin-dot.error{background:var(--s-red);border-color:var(--s-red);}
+.pin-err{text-align:center;font-size:12px;color:var(--s-red);min-height:18px;margin-bottom:6px;}
+.numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.num{height:54px;border-radius:12px;border:none;background:var(--s-surface);font-size:20px;font-weight:600;color:var(--s-text-primary);cursor:pointer;transition:background .1s;}
+.num:hover{background:var(--s-lavender);}
+.num.zero{grid-column:2;}
+
+/* toast */
+.toasts{position:fixed;bottom:22px;right:22px;z-index:3000;display:flex;flex-direction:column;gap:8px;}
+.toast{background:var(--s-navy);color:#fff;padding:11px 16px;border-radius:10px;font-size:13px;font-weight:500;box-shadow:var(--s-shadow-lg);border-left:4px solid #34d399;animation:rise .2s ease;max-width:340px;}
+.toast.error{border-left-color:#f87171;}
+
+/* responsive */
+@media (max-width:900px){.hero{grid-template-columns:1fr;}}
+@media (max-width:720px){
+  .icon-sidebar{top:auto;bottom:0;width:100%;height:62px;flex-direction:row;justify-content:space-around;padding:0 8px;border-right:none;border-top:1px solid var(--s-navy-border);}
+  .side-logo,.side-divider,.side-spacer{display:none;}
+  .side-icon[data-tip]:hover::after{display:none;}
+  .app{padding-left:0;padding-bottom:70px;}
+  header{padding:0 16px;} .hdr-title,.hdr-div,.sync-badge,.user-pill span{display:none;}
+  .page{padding:18px 16px 40px;}
+  .balance-value{font-size:36px;}
+  .entry{grid-template-columns:40px 1fr auto;} .entry-actions{grid-column:2 / 4;justify-content:flex-start;}
+  .appr-card{grid-template-columns:1fr;} .appr-card .avatar{display:none;} .appr-btns{flex-direction:row;}
+  .stat-grid{grid-template-columns:1fr 1fr;}
+  .toasts{left:16px;right:16px;bottom:76px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ═════════ LOGIN ═════════ -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-logo">STREET<span>.</span>CO.UK</div>
+  <div class="login-tag">Time in Lieu Tracker</div>
+  <div class="login-card">
+    <div id="loginStep1">
+      <div class="login-h">Welcome back</div>
+      <div class="login-sub" id="loginSub">Connecting to the sheet…</div>
+      <div class="login-status loading" id="loginStatus"><span class="dot"></span><span id="loginStatusText">Connecting to Users sheet…</span></div>
+      <div class="sugg-wrap">
+        <input class="inp" id="nameInput" type="text" placeholder="Start typing your name" autocomplete="off" disabled oninput="onNameSearch()" onfocus="onNameSearch()">
+        <div class="sugg" id="sugg"></div>
+      </div>
+      <button class="btn btn-primary btn-lg" style="margin-top:14px;" id="continueBtn" onclick="goToPin()" disabled>Continue</button>
+    </div>
+    <div id="loginStep2" class="hidden">
+      <div class="login-h" id="pinHello">Hi</div>
+      <div class="login-sub">Enter your 4-digit PIN</div>
+      <div class="pin-dots"><div class="pin-dot" id="pd0"></div><div class="pin-dot" id="pd1"></div><div class="pin-dot" id="pd2"></div><div class="pin-dot" id="pd3"></div></div>
+      <div class="pin-err" id="pinErr"></div>
+      <div class="numpad">
+        <button class="num" onclick="pinPress('1')">1</button><button class="num" onclick="pinPress('2')">2</button><button class="num" onclick="pinPress('3')">3</button>
+        <button class="num" onclick="pinPress('4')">4</button><button class="num" onclick="pinPress('5')">5</button><button class="num" onclick="pinPress('6')">6</button>
+        <button class="num" onclick="pinPress('7')">7</button><button class="num" onclick="pinPress('8')">8</button><button class="num" onclick="pinPress('9')">9</button>
+        <button class="num" onclick="pinPress('back')" aria-label="Delete">&larr;</button><button class="num" onclick="pinPress('0')">0</button>
+      </div>
+      <button class="btn btn-light btn-lg" style="margin-top:14px;" onclick="backToName()">Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═════════ SIDEBAR ═════════ -->
+<nav class="icon-sidebar hidden" id="sidebar">
+  <div class="side-logo" aria-hidden="true">S<span>.</span></div>
+  <button class="side-icon active" id="nav-my" onclick="showPage('my')" data-tip="My TiL" aria-label="My TiL">
+    <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.7"/><path d="M10 6v4.3l2.8 1.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+  </button>
+  <button class="side-icon admin-only hidden" id="nav-approvals" onclick="showPage('approvals')" data-tip="Approvals" aria-label="Approvals">
+    <svg viewBox="0 0 20 20" fill="none"><rect x="3" y="3.5" width="14" height="13" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M6.8 10.2l2.2 2.2 4.4-4.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="side-count hidden" id="approvalsCount">0</span>
+  </button>
+  <button class="side-icon admin-only hidden" id="nav-team" onclick="showPage('team')" data-tip="Team overview" aria-label="Team overview">
+    <svg viewBox="0 0 20 20" fill="none"><circle cx="7.5" cy="7" r="2.8" stroke="currentColor" stroke-width="1.7"/><circle cx="14" cy="8" r="2.2" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 16c.6-2.8 2.6-4.2 5-4.2s4.4 1.4 5 4.2M13 12.2c2 0 3.9 1 4.5 3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+  </button>
+  <div class="side-divider"></div>
+  <a class="side-icon" href="https://amydawber-del.github.io/Training-Operations-Management-System/" data-tip="Training Dashboard" aria-label="Training Dashboard">
+    <svg viewBox="0 0 20 20" fill="none"><rect x="3" y="10" width="3" height="7" rx="1" fill="currentColor"/><rect x="8.5" y="6" width="3" height="11" rx="1" fill="currentColor"/><rect x="14" y="3" width="3" height="14" rx="1" fill="currentColor"/></svg>
+  </a>
+  <div class="side-spacer"></div>
+  <button class="side-icon danger" onclick="signOut()" data-tip="Sign out" aria-label="Sign out">
+    <svg viewBox="0 0 20 20" fill="none"><path d="M8 4H5.5A1.5 1.5 0 004 5.5v9A1.5 1.5 0 005.5 16H8M12.5 6.5L16 10l-3.5 3.5M16 10H8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+</nav>
+
+<div class="app hidden" id="app">
+  <header>
+    <div class="hdr-left">
+      <div class="hdr-logo">STREET<span>.</span>CO.UK</div>
+      <div class="hdr-div"></div>
+      <div class="hdr-title">Time in Lieu</div>
+    </div>
+    <div class="hdr-right">
+      <div class="sync-badge"><span class="sync-dot" id="syncDot"></span><span id="syncLabel">Loading…</span></div>
+      <div class="user-pill"><div class="avatar" id="hdrAvatar">??</div><span id="hdrName">…</span></div>
+    </div>
+  </header>
+
+  <!-- ═════════ MY TIL ═════════ -->
+  <main class="page" id="page-my">
+    <div class="page-head">
+      <div>
+        <div class="page-title" id="myTitle">My TiL</div>
+        <div class="page-sub">Only approved TiL counts towards your balance. Anything pending is shown separately until it's signed off.</div>
+      </div>
+      <button class="btn btn-light btn-sm" onclick="refreshMine()">&#8635; Refresh</button>
+    </div>
+
+    <div class="hero">
+      <div class="balance-card">
+        <div class="balance-label">Available TiL balance</div>
+        <div class="balance-value" id="heroBalance">&ndash;</div>
+        <div class="balance-days" id="heroDays">&nbsp;</div>
+        <div class="balance-pending" id="heroPending"></div>
+        <div class="balance-actions">
+          <button class="btn btn-primary" onclick="openEarnModal()">+ Log TiL earned</button>
+          <button class="btn btn-light" onclick="openTakeModal()">Request time off</button>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat"><div class="stat-label">Total earned</div><div class="stat-value c-green" id="stEarned">&ndash;</div><div class="stat-sub" id="stEarnedSub">approved</div></div>
+        <div class="stat"><div class="stat-label">Total taken</div><div class="stat-value c-purple" id="stTaken">&ndash;</div><div class="stat-sub" id="stTakenSub">approved</div></div>
+        <div class="stat"><div class="stat-label">Awaiting approval</div><div class="stat-value c-amber" id="stPending">0</div><div class="stat-sub" id="stPendingSub">requests</div></div>
+        <div class="stat"><div class="stat-label">Balance if all approved</div><div class="stat-value" id="stProjected">&ndash;</div><div class="stat-sub">including pending</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr"><span class="card-title">Balance over time</span><span class="card-meta">Approved entries only</span></div>
+      <div class="chart-wrap"><canvas id="balanceChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">
+        <span class="card-title">My entries</span>
+        <div class="seg" id="mySeg">
+          <button class="active" data-f="all">All</button><button data-f="pending">Pending</button>
+          <button data-f="earned">Earned</button><button data-f="taken">Taken</button><button data-f="declined">Declined</button>
+        </div>
+      </div>
+      <div id="myList"><div class="empty">Loading…</div></div>
+    </div>
+  </main>
+
+  <!-- ═════════ APPROVALS (admin) ═════════ -->
+  <main class="page hidden" id="page-approvals">
+    <div class="page-head">
+      <div>
+        <div class="page-title">Approvals</div>
+        <div class="page-sub" id="apprSub">Loading the team…</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <div class="seg" id="apprSeg"><button class="active" data-f="all">All</button><button data-f="earned">TiL earned</button><button data-f="taken">Time off</button></div>
+        <button class="btn btn-light btn-sm" onclick="loadTeam(true)">&#8635; Refresh</button>
+      </div>
+    </div>
+    <div id="apprList"><div class="empty">Loading…</div></div>
+  </main>
+
+  <!-- ═════════ TEAM (admin) ═════════ -->
+  <main class="page hidden" id="page-team">
+    <div class="page-head">
+      <div><div class="page-title">Team overview</div><div class="page-sub" id="teamSub">Loading…</div></div>
+      <button class="btn btn-light btn-sm" onclick="loadTeam(true)">&#8635; Refresh</button>
+    </div>
+    <div class="card"><div class="card-hdr"><span class="card-title">Next actions</span><span class="card-meta">Generated from team data</span></div><div id="nextActions"></div></div>
+    <div class="card">
+      <div class="card-hdr"><span class="card-title">Team summary</span><span class="card-meta">Click a row to see their entries</span></div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Name</th><th>Balance</th><th>Earned</th><th>Taken</th><th>Pending</th><th>Status</th></tr></thead>
+        <tbody id="teamTbody"></tbody>
+      </table></div>
+    </div>
+    <div class="card hidden" id="teamDetail">
+      <div class="card-hdr">
+        <span class="card-title" id="teamDetailTitle">&ndash;</span>
+        <div class="seg" id="teamSeg"><button class="active" data-f="all">All</button><button data-f="pending">Pending</button><button data-f="earned">Earned</button><button data-f="taken">Taken</button><button data-f="declined">Declined</button></div>
+      </div>
+      <div id="teamDetailList"></div>
+    </div>
+  </main>
+</div>
+
+<!-- ═════════ MODAL: LOG TIL EARNED ═════════ -->
+<div class="overlay" id="earnModal">
+  <div class="modal" role="dialog" aria-labelledby="earnTitle">
+    <div class="modal-head"><div class="modal-title" id="earnTitle">Log TiL earned</div><button class="modal-close" onclick="closeModal('earnModal')">Close</button></div>
+    <div class="summary-banner earned" id="earnBanner">Enter the time you've earned</div>
+    <div class="summary-sub" id="earnBannerSub"></div>
+
+    <div class="field hidden" id="earnForRow">
+      <label for="earnFor">Logging for <span class="opt">(admin)</span></label>
+      <select class="inp" id="earnFor"></select>
+    </div>
+    <div class="field">
+      <label for="earnDate">Date worked <span class="req">*</span></label>
+      <input class="inp" type="date" id="earnDate" onchange="updateEarn()">
+      <div class="day-flags" id="earnFlags"></div>
+    </div>
+    <div class="field">
+      <span class="lbl">Time earned <span class="req">*</span></span>
+      <div class="hm-row">
+        <div class="hm-box"><input class="inp" type="number" id="earnH" min="0" max="24" step="1" value="0" inputmode="numeric" oninput="updateEarn(true)"><span class="unit">hours</span></div>
+        <div class="hm-box"><select class="inp" id="earnM" onchange="updateEarn(true)"></select><span class="unit" style="right:34px;">mins</span></div>
+      </div>
+      <div class="chips" id="earnChips"></div>
+      <div class="field-err" id="earnTimeErr">Please enter how much time you've earned.</div>
+    </div>
+    <div class="field">
+      <label for="earnType">Reason for TiL <span class="req">*</span></label>
+      <select class="inp" id="earnType" onchange="updateEarn()">
+        <option value="">Select a reason</option>
+        <option>Onsite Training</option><option>Online Training</option><option>Accounting Go-Live</option>
+        <option>Evening Demo</option><option>Weekend Session</option><option>Bank Holiday Cover</option>
+        <option>Travel Day</option><option>Support Visit</option><option>Other</option>
+      </select>
+      <div class="field-err" id="earnTypeErr">Please choose a reason.</div>
+    </div>
+    <div class="field">
+      <label for="earnClient">Client / project <span class="opt">(optional)</span></label>
+      <input class="inp" type="text" id="earnClient" placeholder="e.g. Acorn Estates Ltd">
+    </div>
+    <div class="field">
+      <label for="earnNote">Note <span class="req">*</span></label>
+      <textarea class="inp" id="earnNote" placeholder="Why have you earned this TiL? e.g. Evening go-live with Acorn, worked 6pm to 8:30pm" oninput="updateEarn()"></textarea>
+      <div class="field-err" id="earnNoteErr">A note is required so Amy knows what this TiL is for.</div>
+    </div>
+    <div class="info-box" id="earnInfo">This goes in as a request. It won't be added to your balance until it's approved.</div>
+    <button class="btn btn-primary btn-lg" id="earnSubmit" onclick="submitEarn()">Submit TiL request</button>
+  </div>
+</div>
+
+<!-- ═════════ MODAL: REQUEST TIME OFF ═════════ -->
+<div class="overlay" id="takeModal">
+  <div class="modal" role="dialog" aria-labelledby="takeTitle">
+    <div class="modal-head"><div class="modal-title" id="takeTitle">Request time off</div><button class="modal-close" onclick="closeModal('takeModal')">Close</button></div>
+    <div class="bal-strip"><span>Your current balance</span><b id="takeBal">&ndash;</b></div>
+    <div class="summary-banner" id="takeBanner">&ndash;</div>
+    <div class="summary-sub" id="takeBannerSub"></div>
+
+    <div class="field">
+      <label for="takeDate">Period <span class="req">*</span></label>
+      <input class="inp" type="date" id="takeDate" onchange="updateTake(); renderAway();">
+      <div class="chips" id="takeChips">
+        <button type="button" class="chip active" data-d="full">&#9719; Full day</button>
+        <button type="button" class="chip" data-d="half">Half day</button>
+        <button type="button" class="chip" data-d="custom">Hours &amp; mins</button>
+      </div>
+    </div>
+    <div class="field hidden" id="takeCustom">
+      <span class="lbl">How long? <span class="req">*</span></span>
+      <div class="hm-row">
+        <div class="hm-box"><input class="inp" type="number" id="takeH" min="0" max="24" step="1" value="1" inputmode="numeric" oninput="updateTake()"><span class="unit">hours</span></div>
+        <div class="hm-box"><select class="inp" id="takeM" onchange="updateTake()"></select><span class="unit" style="right:34px;">mins</span></div>
+      </div>
+      <div class="field-err" id="takeTimeErr">Please enter how much time you'd like off.</div>
+    </div>
+    <div class="field">
+      <label for="takeReason">Reason <span class="req">*</span></label>
+      <select class="inp" id="takeReason">
+        <option value="">Select a reason</option>
+        <option>Day off in lieu</option><option>Finish early</option><option>Start late</option>
+        <option>Appointment</option><option>Personal</option><option>Other</option>
+      </select>
+      <div class="field-err" id="takeReasonErr">Please choose a reason.</div>
+    </div>
+    <div class="field">
+      <label for="takeNote">Note <span class="req">*</span></label>
+      <textarea class="inp" id="takeNote" placeholder="e.g. Finishing at 1pm for a dentist appointment"></textarea>
+      <div class="field-err" id="takeNoteErr">Please add a note.</div>
+    </div>
+    <div class="warn-box hidden" id="takeNeg">
+      <strong>This would take you to <span id="takeNegAmt"></span>.</strong>
+      <label><input type="checkbox" id="takeNegOk" onchange="updateTake()"> I understand this puts me into negative TiL and I'll make the time up.</label>
+    </div>
+    <div class="away-title" id="awayTitle">Also off on this day</div>
+    <div class="away-list" id="awayList"><div class="away-empty">Checking the team…</div></div>
+    <button class="btn btn-primary btn-lg" id="takeSubmit" onclick="submitTake()">Request time off</button>
+  </div>
+</div>
+
+<!-- ═════════ MODAL: DECLINE ═════════ -->
+<div class="overlay" id="declineModal">
+  <div class="modal" role="dialog">
+    <div class="modal-head"><div class="modal-title">Decline request</div><button class="modal-close" onclick="closeModal('declineModal')">Close</button></div>
+    <div class="ctx-grid" id="declineCtx"></div>
+    <div class="field">
+      <label for="declineReason">Reason <span class="opt">(shared with them on the entry)</span></label>
+      <textarea class="inp" id="declineReason" placeholder="e.g. Please log this against the 12 Nov go-live instead"></textarea>
+    </div>
+    <button class="btn btn-lg" style="background:var(--s-red);color:#fff;" id="declineSubmit" onclick="confirmDecline()">Decline request</button>
+  </div>
+</div>
+
+<!-- ═════════ MODAL: EDIT ═════════ -->
+<div class="overlay" id="editModal">
+  <div class="modal" role="dialog">
+    <div class="modal-head"><div class="modal-title">Edit entry</div><button class="modal-close" onclick="closeModal('editModal')">Close</button></div>
+    <div class="info-box" id="editInfo"></div>
+    <div class="field"><label for="editDate">Date</label><input class="inp" type="date" id="editDate"></div>
+    <div class="field">
+      <span class="lbl">Time</span>
+      <div class="hm-row">
+        <div class="hm-box"><input class="inp" type="number" id="editH" min="0" max="24" step="1"><span class="unit">hours</span></div>
+        <div class="hm-box"><select class="inp" id="editM"></select><span class="unit" style="right:34px;">mins</span></div>
+      </div>
+    </div>
+    <div class="field"><label for="editReason">Reason</label><select class="inp" id="editReason"></select></div>
+    <div class="field" id="editClientRow"><label for="editClient">Client / project <span class="opt">(optional)</span></label><input class="inp" type="text" id="editClient"></div>
+    <div class="field"><label for="editNote">Note <span class="req">*</span></label><textarea class="inp" id="editNote"></textarea></div>
+    <button class="btn btn-primary btn-lg" id="editSubmit" onclick="saveEdit()">Save changes</button>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════════════════════════
+const API_URL      = 'https://script.google.com/macros/s/AKfycbzCvBhFSPyyoaVsui0DCxvGQQa0V7e_UCJ5LfqvcSysTHTFlNRcx4ewlET5TyouJ0ZYow/exec';
+const NOTIFY_EMAIL = 'aaaalnnnx2mlkff5mzsfknppxm@agentsoftware.slack.com'; // Amy Dawber (Slack)
+const FULL_DAY_HRS = 7.5;            // one working day of TiL
+const LS_USER  = 'til_trainer';
+const LS_CACHE = 'til_v4_cache';
+const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const EARN_REASONS = ['Onsite Training','Online Training','Accounting Go-Live','Evening Demo','Weekend Session','Bank Holiday Cover','Travel Day','Support Visit','Other'];
+const TAKE_REASONS = ['Day off in lieu','Finish early','Start late','Appointment','Personal','Other'];
+const BH = {
+  '2025-01-01':"New Year's Day",'2025-04-18':'Good Friday','2025-04-21':'Easter Monday','2025-05-05':'Early May BH','2025-05-26':'Spring BH','2025-08-25':'Summer BH','2025-12-25':'Christmas Day','2025-12-26':'Boxing Day',
+  '2026-01-01':"New Year's Day",'2026-04-03':'Good Friday','2026-04-06':'Easter Monday','2026-05-04':'Early May BH','2026-05-25':'Spring BH','2026-08-31':'Summer BH','2026-12-25':'Christmas Day','2026-12-28':'Boxing Day (subst.)',
+  '2027-01-01':"New Year's Day",'2027-03-26':'Good Friday','2027-03-29':'Easter Monday','2027-05-03':'Early May BH','2027-05-31':'Spring BH','2027-08-30':'Summer BH','2027-12-27':'Christmas Day (subst.)','2027-12-28':'Boxing Day (subst.)',
+};
+
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+let USERS = [], me = null, data = {};          // data[name] = entries[]
+let teamLoadedAt = 0, teamLoading = null;
+let myFilter = 'all', teamFilter = 'all', apprFilter = 'all';
+let selectedTrainer = null, chart = null, takeDur = 'full';
+let editing = null, declining = null, loginPick = null, pin = '';
+
+// ═══════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const jsq = s => String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const initials = n => String(n||'?').split(' ').filter(Boolean).map(w => w[0]).join('').slice(0,2).toUpperCase();
+const firstName = n => String(n||'').split(' ')[0];
+const isAdminUser = u => !!u && ['admin','manager'].includes((u.role||'').toLowerCase());
+const canApprove = () => isAdminUser(me);
+function localISO(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function isoOf(v) { if (!v) return ''; const s = String(v); if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0,10); const d = new Date(s); return isNaN(d) ? '' : localISO(d); }
+function dayOf(iso) { return iso ? DAY_NAMES[new Date(iso+'T00:00:00').getDay()] : ''; }
+function fmtDate(iso, long) {
+  if (!iso) return '-';
+  return new Date(iso+'T00:00:00').toLocaleDateString('en-GB', long ? {weekday:'long',day:'numeric',month:'long',year:'numeric'} : {weekday:'short',day:'numeric',month:'short',year:'numeric'});
+}
+// decimal hours -> "7h 30m"
+function hm(hours, signed) {
+  const neg = hours < 0;
+  const total = Math.round(Math.abs(hours) * 60);
+  const h = Math.floor(total / 60), m = total % 60;
+  let s = m ? (h ? `${h}h ${String(m).padStart(2,'0')}m` : `${m}m`) : `${h}h`;
+  if (neg) s = '-' + s; else if (signed && total) s = '+' + s;
+  return s;
+}
+function daysTxt(hours) { const d = hours / FULL_DAY_HRS; return `About ${(Math.round(d*10)/10).toString()} ${Math.abs(d) === 1 ? 'day' : 'days'} (${FULL_DAY_HRS}h = 1 day)`; }
+function readHM(hId, mId) { return Math.max(0, Math.floor(num($(hId).value))) + num($(mId).value) / 60; }
+function setHM(hId, mId, hours) { const t = Math.round(hours*60); $(hId).value = Math.floor(t/60); $(mId).value = String(Math.round((t % 60)/5)*5 % 60); }
+function fillMinutes(id) { $(id).innerHTML = Array.from({length:12}, (_,i) => `<option value="${i*5}">${String(i*5).padStart(2,'0')}</option>`).join(''); }
+
+// entry helpers
+const isTaken  = e => String(e.tilTaken||'').toUpperCase() === 'Y';
+const statusOf = e => { const s = String(e.approvalStatus||'').trim().toLowerCase(); return s === 'approved' ? 'Approved' : s === 'pending' ? 'Pending' : (s ? 'Declined' : 'Pending'); };
+const hrsOf    = e => isTaken(e) ? num(e.hrsUsed) : (isFinite(parseFloat(e.tilEarned)) ? num(e.tilEarned) : (num(e.totalHrs) || num(e.otHrs)));
+const reasonOf = e => isTaken(e) ? String(e.typeOfWork||'').replace(/^TiL Taken\s*-?\s*/i,'') : (e.typeOfWork || '');
+const dateOf   = e => isoOf(isTaken(e) ? (e.dateUsed || e.date) : e.date);
+
+function stats(ents) {
+  let earned = 0, taken = 0, pEarned = 0, pTaken = 0, nPending = 0, nEarned = 0, nTaken = 0;
+  for (const e of ents) {
+    const st = statusOf(e), h = hrsOf(e);
+    if (st === 'Approved') { if (isTaken(e)) { taken += h; nTaken++; } else { earned += h; nEarned++; } }
+    else if (st === 'Pending') { nPending++; if (isTaken(e)) pTaken += h; else pEarned += h; }
+  }
+  return { balance: earned - taken, earned, taken, pEarned, pTaken, nPending, nEarned, nTaken };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// API
+// ═══════════════════════════════════════════════════════════════
+async function api(params) {
+  const resp = await fetch(`${API_URL}?${new URLSearchParams(params)}`, { redirect: 'follow' });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  const text = await resp.text();
+  try { return JSON.parse(text); } catch (_) { throw new Error('Unexpected response from the sheet'); }
+}
+async function fetchLog(name) {
+  const r = await api({ action: 'getTilLog', trainer: name });
+  if (!r.success) throw new Error(r.error || 'getTilLog failed');
+  return (r.entries || []).map(e => ({ ...e, trainer: e.trainer || name }));
+}
+function notify(subject, body) { api({ action: 'notifyTilEmail', to: NOTIFY_EMAIL, subject, body }).catch(() => {}); }
+
+// ═══════════════════════════════════════════════════════════════
+// BOOT + LOGIN
+// ═══════════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  ['earnM','takeM','editM'].forEach(fillMinutes);
+  buildEarnChips();
+  bindSeg('mySeg', f => { myFilter = f; renderMine(); });
+  bindSeg('teamSeg', f => { teamFilter = f; renderTeamDetail(); });
+  bindSeg('apprSeg', f => { apprFilter = f; renderApprovals(); });
+  $('takeChips').addEventListener('click', ev => { const b = ev.target.closest('.chip'); if (!b) return; setTakeDur(b.dataset.d); });
+  document.addEventListener('click', ev => { if (!ev.target.closest('.sugg-wrap')) $('sugg').classList.remove('open'); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open')); });
+  document.querySelectorAll('.overlay').forEach(o => o.addEventListener('mousedown', ev => { if (ev.target === o) o.classList.remove('open'); }));
+  // Clear a field's error as soon as it's filled in
+  ['input','change'].forEach(t => document.addEventListener(t, ev => {
+    const f = ev.target.closest && ev.target.closest('.field'); if (!f || !String(ev.target.value || '').trim() || ev.target.value === '0') return;
+    ev.target.classList.remove('invalid'); f.querySelectorAll('.field-err').forEach(x => x.classList.remove('show'));
+  }));
+  boot();
+});
+
+function bindSeg(id, fn) {
+  $(id).addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    $(id).querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+    fn(b.dataset.f);
+  });
+}
+
+async function boot() {
+  loginStatus('loading', 'Connecting to Users sheet…');
+  try {
+    const r = await api({ action: 'getUsers' });
+    if (!r.success) throw new Error(r.error || 'getUsers failed');
+    USERS = (r.users || []).filter(u => u.active !== false)
+      .map(u => ({ name: String(u.name||'').trim(), pin: String(u.pin||'').trim(), role: String(u.role||'trainer').trim().toLowerCase() }))
+      .filter(u => u.name);
+    if (!USERS.length) { loginStatus('error', 'No active users found in the Users sheet.'); return; }
+  } catch (err) {
+    loginStatus('error', `Can't reach the sheet. <a href="#" onclick="boot();return false;" style="color:inherit;font-weight:700;">Try again</a>`);
+    return;
+  }
+  let saved = null; try { saved = localStorage.getItem(LS_USER); } catch (_) {}
+  const u = saved && USERS.find(x => x.name === saved);
+  if (u) return loginSuccess(u);
+  loginStatus('ok', `${USERS.length} people loaded`);
+  $('loginSub').textContent = 'Find your name to sign in';
+  $('nameInput').disabled = false; $('nameInput').focus();
+}
+function loginStatus(state, html) { const el = $('loginStatus'); el.className = 'login-status ' + state; $('loginStatusText').innerHTML = html; }
+function onNameSearch() {
+  const q = $('nameInput').value.trim().toLowerCase(), box = $('sugg');
+  loginPick = null; $('continueBtn').disabled = true;
+  if (!q) { box.classList.remove('open'); return; }
+  const m = USERS.filter(u => u.name.toLowerCase().includes(q));
+  box.innerHTML = m.length ? m.map(u => `<div class="sugg-item" onclick="pickUser('${jsq(u.name)}')"><div class="avatar">${initials(u.name)}</div>${esc(u.name)}<span class="badge badge-role" style="margin-left:auto">${esc(u.role)}</span></div>`).join('')
+                           : '<div class="sugg-none">No matching names</div>';
+  box.classList.add('open');
+}
+function pickUser(n) { loginPick = USERS.find(u => u.name === n); $('nameInput').value = n; $('sugg').classList.remove('open'); $('continueBtn').disabled = !loginPick; }
+function goToPin() { if (!loginPick) return; pin = ''; drawPin(); $('pinErr').textContent = ''; $('pinHello').textContent = `Hi ${firstName(loginPick.name)}`; $('loginStep1').classList.add('hidden'); $('loginStep2').classList.remove('hidden'); }
+function backToName() { pin = ''; $('loginStep2').classList.add('hidden'); $('loginStep1').classList.remove('hidden'); }
+function pinPress(k) {
+  if (k === 'back') { pin = pin.slice(0,-1); drawPin(); return; }
+  if (pin.length >= 4) return;
+  pin += k; drawPin();
+  if (pin.length === 4) setTimeout(checkPin, 140);
+}
+function drawPin(err) { for (let i = 0; i < 4; i++) { const d = $('pd'+i); d.classList.toggle('filled', i < pin.length); d.classList.toggle('error', !!err); } }
+function checkPin() {
+  if (!loginPick.pin) { $('pinErr').textContent = "Your PIN hasn't been set yet. Ask Amy to activate your login."; pin = ''; setTimeout(drawPin, 400); return; }
+  if (pin === loginPick.pin) return loginSuccess(loginPick);
+  drawPin(true); $('pinErr').textContent = 'Incorrect PIN, try again';
+  setTimeout(() => { pin = ''; drawPin(); $('pinErr').textContent = ''; }, 1100);
+}
+function loginSuccess(u) {
+  me = u;
+  try { localStorage.setItem(LS_USER, u.name); } catch (_) {}
+  $('loginScreen').classList.add('hidden');
+  $('app').classList.remove('hidden'); $('sidebar').classList.remove('hidden');
+  $('hdrAvatar').textContent = initials(u.name); $('hdrName').textContent = u.name;
+  $('myTitle').textContent = `Hi ${firstName(u.name)}`;
+  document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !canApprove()));
+  try { const c = JSON.parse(localStorage.getItem(LS_CACHE) || '{}'); if (c[u.name]) { data[u.name] = c[u.name]; renderMine(); } } catch (_) {}
+  refreshMine();
+  if (canApprove()) { showPage('approvals'); loadTeam(true); } else { showPage('my'); }
+}
+function signOut() {
+  if (!confirm('Sign out of the TiL Tracker?')) return;
+  try { localStorage.removeItem(LS_USER); } catch (_) {}
+  location.reload();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DATA LOADING
+// ═══════════════════════════════════════════════════════════════
+async function refreshMine() {
+  if (!me) return;
+  sync('saving', 'Syncing…');
+  try {
+    data[me.name] = await fetchLog(me.name);
+    try { const c = JSON.parse(localStorage.getItem(LS_CACHE) || '{}'); c[me.name] = data[me.name]; localStorage.setItem(LS_CACHE, JSON.stringify(c)); } catch (_) {}
+    renderMine(); renderApprovals(); renderTeam();
+    sync('ok', 'Synced ' + new Date().toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}));
+  } catch (err) {
+    sync('error', 'Offline, showing saved copy');
+    if (!data[me.name]) $('myList').innerHTML = '<div class="empty"><div class="big">&#9888;</div>Could not connect to Google Sheets.</div>';
+    toast("Couldn't reach Google Sheets", 'error');
+  }
+}
+function teamMembers() { return USERS.filter(u => u.role !== 'viewer'); }
+// Loads everyone's log in parallel. Used by Approvals, Team and the "also off" list.
+function loadTeam(force) {
+  if (!force && teamLoading) return teamLoading;
+  if (!force && Date.now() - teamLoadedAt < 5 * 60 * 1000) return Promise.resolve();
+  sync('saving', 'Loading the team…');
+  teamLoading = Promise.all(teamMembers().map(async u => {
+    try { data[u.name] = await fetchLog(u.name); } catch (_) { if (!data[u.name]) data[u.name] = []; }
+  })).then(() => {
+    teamLoadedAt = Date.now(); teamLoading = null;
+    renderMine(); renderApprovals(); renderTeam();
+    sync('ok', 'Synced ' + new Date().toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}));
+  });
+  return teamLoading;
+}
+async function reloadPerson(name) {
+  try { data[name] = await fetchLog(name); } catch (_) {}
+  renderMine(); renderApprovals(); renderTeam();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════════
+function showPage(p) {
+  ['my','approvals','team'].forEach(x => { $('page-'+x).classList.toggle('hidden', x !== p); $('nav-'+x).classList.toggle('active', x === p); });
+  if (p !== 'my' && canApprove()) loadTeam();
+  window.scrollTo(0, 0);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER: MY TIL
+// ═══════════════════════════════════════════════════════════════
+function renderMine() {
+  if (!me) return;
+  const ents = data[me.name] || [];
+  const s = stats(ents);
+  $('heroBalance').textContent = hm(s.balance);
+  $('heroBalance').classList.toggle('neg', s.balance < 0);
+  $('heroDays').textContent = s.balance < 0 ? `You owe ${hm(-s.balance)} back` : daysTxt(s.balance);
+  const chips = [];
+  if (s.pEarned) chips.push(`<span class="pend-chip">&#9203; <b>${hm(s.pEarned, true)}</b> earned awaiting approval</span>`);
+  if (s.pTaken)  chips.push(`<span class="pend-chip">&#9203; <b>${hm(-s.pTaken)}</b> time off awaiting approval</span>`);
+  $('heroPending').innerHTML = chips.join('') || '<span class="pend-chip">Nothing waiting for approval</span>';
+  $('stEarned').textContent = hm(s.earned); $('stEarnedSub').textContent = `${s.nEarned} approved ${s.nEarned === 1 ? 'entry' : 'entries'}`;
+  $('stTaken').textContent  = hm(s.taken);  $('stTakenSub').textContent  = `${s.nTaken} approved ${s.nTaken === 1 ? 'request' : 'requests'}`;
+  $('stPending').textContent = s.nPending;  $('stPendingSub').textContent = s.nPending ? 'waiting for Amy' : 'all up to date';
+  const proj = s.balance + s.pEarned - s.pTaken;
+  $('stProjected').textContent = hm(proj); $('stProjected').className = 'stat-value ' + (proj < 0 ? 'c-red' : '');
+  $('myList').innerHTML = entryList(ents, myFilter, false);
+  renderChart(ents);
+}
+
+function filterEntries(ents, f) {
+  let rows = [...ents].sort((a,b) => (dateOf(b) > dateOf(a) ? 1 : -1));
+  if (f === 'earned')   rows = rows.filter(e => !isTaken(e));
+  if (f === 'taken')    rows = rows.filter(e => isTaken(e));
+  if (f === 'pending')  rows = rows.filter(e => statusOf(e) === 'Pending');
+  if (f === 'declined') rows = rows.filter(e => statusOf(e) === 'Declined');
+  return rows;
+}
+function statusBadge(e) {
+  const st = statusOf(e);
+  if (st === 'Approved') return `<span class="badge badge-approved">&#10003; Approved${e.approvedBy ? ' by ' + esc(firstName(e.approvedBy)) : ''}</span>`;
+  if (st === 'Declined') return '<span class="badge badge-declined">&#10005; Declined</span>';
+  return '<span class="badge badge-pending">&#9679; Pending</span>';
+}
+function entryList(ents, f, adminView) {
+  const rows = filterEntries(ents, f);
+  if (!rows.length) return `<div class="empty"><div class="big">&#128203;</div>${f === 'pending' ? 'Nothing waiting for approval.' : 'No entries yet.'}</div>`;
+  return rows.map(e => {
+    const t = isTaken(e), st = statusOf(e), h = hrsOf(e), d = dateOf(e);
+    const title = t ? `Time off${reasonOf(e) ? ' - ' + esc(reasonOf(e)) : ''}` : `${esc(reasonOf(e) || 'TiL earned')}${e.client ? ' - ' + esc(e.client) : ''}`;
+    const mine = me && (e.trainer === me.name);
+    const admin = canApprove();
+    const btns = [];
+    if (admin && st === 'Pending') btns.push(`<button class="btn btn-green btn-sm" onclick="approve('${jsq(e.id)}','${jsq(e.trainer)}')">Approve</button>`, `<button class="btn btn-red-outline btn-sm" onclick="openDecline('${jsq(e.id)}','${jsq(e.trainer)}')">Decline</button>`);
+    if (admin || (mine && st === 'Pending')) btns.push(`<button class="icon-btn" title="Edit" onclick="openEdit('${jsq(e.id)}','${jsq(e.trainer)}')">Edit</button>`);
+    if (admin || (mine && st !== 'Approved')) btns.push(`<button class="icon-btn del" title="${st === 'Pending' ? 'Cancel request' : 'Remove'}" onclick="removeEntry('${jsq(e.id)}','${jsq(e.trainer)}')">${st === 'Pending' && !admin ? 'Cancel' : 'Delete'}</button>`);
+    return `<div class="entry">
+      <div class="entry-icon ${t ? 'taken' : 'earned'}">${t ? '&#8722;' : '+'}</div>
+      <div class="entry-main">
+        <div class="entry-title">${title}</div>
+        <div class="entry-meta">${fmtDate(d)}${BH[d] ? ' &middot; ' + BH[d] : ''}</div>
+        ${e.notes ? `<div class="entry-note" title="${esc(e.notes)}">${esc(e.notes)}</div>` : ''}
+      </div>
+      <div class="entry-hrs ${st !== 'Approved' ? '' : (t ? 'c-purple' : 'c-green')}" style="${st === 'Declined' ? 'text-decoration:line-through;color:var(--s-text-faint)' : ''}">${t ? hm(-h) : hm(h, true)}<div>${statusBadge(e)}</div></div>
+      <div class="entry-actions">${btns.join('')}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderChart(ents) {
+  if (typeof Chart === 'undefined') return;
+  const rows = ents.filter(e => statusOf(e) === 'Approved').sort((a,b) => dateOf(a) > dateOf(b) ? 1 : -1);
+  let run = 0; const labels = [], vals = [];
+  rows.forEach(e => { run += isTaken(e) ? -hrsOf(e) : hrsOf(e); labels.push(new Date(dateOf(e)+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short'})); vals.push(+run.toFixed(2)); });
+  const cfg = {
+    type: 'line',
+    data: { labels, datasets: [{ data: vals, borderColor: '#5B4BE7', backgroundColor: 'rgba(91,75,231,.08)', borderWidth: 2, pointRadius: 3, pointBackgroundColor: '#5B4BE7', tension: .3, fill: true }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' Balance: ' + hm(c.parsed.y) } } },
+      scales: { x: { grid: { display: false }, ticks: { color: '#6B7092', font: { family: 'DM Sans', size: 11 } } },
+                y: { grid: { color: c => c.tick.value < 0 ? 'rgba(200,36,63,.18)' : 'rgba(18,21,42,.05)' }, ticks: { color: '#6B7092', font: { family: 'DM Sans', size: 11 }, callback: v => hm(v) } } } }
+  };
+  if (chart) { chart.data = cfg.data; chart.options = cfg.options; chart.update(); }
+  else chart = new Chart($('balanceChart'), cfg);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER: APPROVALS
+// ═══════════════════════════════════════════════════════════════
+function allPending() {
+  const out = [];
+  for (const u of teamMembers()) for (const e of (data[u.name] || [])) if (statusOf(e) === 'Pending') out.push(e);
+  return out.sort((a,b) => dateOf(a) > dateOf(b) ? 1 : -1);
+}
+function renderApprovals() {
+  if (!canApprove()) return;
+  const all = allPending();
+  const cnt = $('approvalsCount');
+  cnt.textContent = all.length; cnt.classList.toggle('hidden', !all.length);
+  let rows = all;
+  if (apprFilter === 'earned') rows = rows.filter(e => !isTaken(e));
+  if (apprFilter === 'taken')  rows = rows.filter(e => isTaken(e));
+  $('apprSub').textContent = teamLoadedAt ? (all.length ? `${all.length} ${all.length === 1 ? 'request is' : 'requests are'} waiting for you. Nothing counts towards a balance until you approve it.` : 'You\'re all caught up.') : 'Loading the team…';
+  if (!teamLoadedAt && !rows.length) { $('apprList').innerHTML = '<div class="empty">Loading…</div>'; return; }
+  if (!rows.length) { $('apprList').innerHTML = '<div class="card"><div class="empty"><div class="big">&#127881;</div>No requests waiting for approval.</div></div>'; return; }
+  $('apprList').innerHTML = rows.map(e => {
+    const t = isTaken(e), h = hrsOf(e), d = dateOf(e), s = stats(data[e.trainer] || []);
+    const after = s.balance + (t ? -h : h);
+    return `<div class="appr-card">
+      <div class="avatar lg soft">${initials(e.trainer)}</div>
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="appr-who">${esc(e.trainer)}</span>
+          <span class="type-pill ${t ? 'taken' : 'earned'}">${t ? 'Time off ' + hm(-h) : 'TiL earned ' + hm(h, true)}</span>
+        </div>
+        <div class="appr-line">${fmtDate(d, true)}${BH[d] ? ' &middot; ' + BH[d] : ''} &middot; ${esc(reasonOf(e) || (t ? 'Time off' : 'TiL earned'))}${e.client ? ' &middot; ' + esc(e.client) : ''}</div>
+        <div class="appr-note">${e.notes ? esc(e.notes) : '<em style="color:var(--s-text-faint)">No note added</em>'}</div>
+        <div class="appr-bal">Balance now <b>${hm(s.balance)}</b> &rarr; after approval <b class="${after < 0 ? 'c-red' : ''}">${hm(after)}</b>${after < 0 ? ' &#9888; negative' : ''}</div>
+      </div>
+      <div class="appr-btns">
+        <button class="btn btn-green" onclick="approve('${jsq(e.id)}','${jsq(e.trainer)}', this)">&#10003; Approve</button>
+        <button class="btn btn-red-outline" onclick="openDecline('${jsq(e.id)}','${jsq(e.trainer)}')">Decline</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER: TEAM
+// ═══════════════════════════════════════════════════════════════
+function health(s) {
+  if (s.balance < 0) return { t: 'Negative balance', c: 'c-red' };
+  if (s.earned > 0 && s.taken === 0) return { t: 'Not using TiL', c: 'c-amber' };
+  if (s.balance >= FULL_DAY_HRS * 3) return { t: 'High balance', c: 'c-amber' };
+  return { t: 'Healthy', c: 'c-green' };
+}
+function renderTeam() {
+  if (!canApprove()) return;
+  const people = teamMembers();
+  $('teamSub').textContent = teamLoadedAt ? `${people.length} people` : 'Loading…';
+  $('teamTbody').innerHTML = people.map(u => {
+    const s = stats(data[u.name] || []), hl = health(s);
+    return `<tr class="${selectedTrainer === u.name ? 'selected' : ''}" onclick="pickTrainer('${jsq(u.name)}')">
+      <td><div class="name-cell"><div class="avatar soft">${initials(u.name)}</div>${esc(u.name)}</div></td>
+      <td><b class="${s.balance < 0 ? 'c-red' : ''}">${hm(s.balance)}</b></td>
+      <td class="c-green">${hm(s.earned)}</td><td class="c-purple">${hm(s.taken)}</td>
+      <td>${s.nPending ? `<span class="badge badge-pending">&#9679; ${s.nPending}</span>` : '<span style="color:var(--s-text-faint)">-</span>'}</td>
+      <td><span class="health ${hl.c}">${hl.t}</span></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="6"><div class="empty">No people found</div></td></tr>';
+  const acts = [];
+  for (const u of people) {
+    const s = stats(data[u.name] || []);
+    if (s.balance < 0) acts.push(['danger', `<b>${esc(u.name)}</b> is at ${hm(s.balance)} and needs a plan to make it up`]);
+    else if (s.nPending) acts.push(['warn', `<b>${esc(u.name)}</b> has ${s.nPending} ${s.nPending === 1 ? 'request' : 'requests'} waiting for approval`]);
+    else if (s.earned > 0 && s.taken === 0) acts.push(['', `<b>${esc(u.name)}</b> hasn't taken any TiL yet, worth a check-in`]);
+    else if (s.balance >= FULL_DAY_HRS * 3) acts.push(['', `<b>${esc(u.name)}</b> has ${hm(s.balance)} banked, encourage them to book some time off`]);
+  }
+  $('nextActions').innerHTML = acts.length ? acts.map(a => `<div class="action-item ${a[0]}">${a[1]}</div>`).join('') : '<div class="action-item ok">All good, nothing needs doing right now</div>';
+  renderTeamDetail();
+}
+function pickTrainer(n) { selectedTrainer = n; renderTeam(); setTimeout(() => $('teamDetail').scrollIntoView({behavior:'smooth', block:'start'}), 50); }
+function renderTeamDetail() {
+  if (!selectedTrainer) return;
+  $('teamDetail').classList.remove('hidden');
+  const s = stats(data[selectedTrainer] || []);
+  $('teamDetailTitle').innerHTML = `${esc(selectedTrainer)} <span class="card-meta">&middot; balance ${hm(s.balance)}</span>`;
+  $('teamDetailList').innerHTML = entryList(data[selectedTrainer] || [], teamFilter, true);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MODALS: common
+// ═══════════════════════════════════════════════════════════════
+function openModal(id) { $(id).classList.add('open'); }
+function closeModal(id) { $(id).classList.remove('open'); }
+function fieldErr(inputId, errId, bad) { if (inputId) $(inputId).classList.toggle('invalid', bad); $(errId).classList.toggle('show', bad); return bad; }
+
+// ═══════════════════════════════════════════════════════════════
+// LOG TIL EARNED
+// ═══════════════════════════════════════════════════════════════
+function buildEarnChips() {
+  const opts = [[0.5,'30m'],[1,'1h'],[2,'2h'],[3.75,'Half day'],[7.5,'Full day']];
+  $('earnChips').innerHTML = opts.map(([h,l]) => `<button type="button" class="chip" data-h="${h}">${l}</button>`).join('');
+  $('earnChips').addEventListener('click', ev => { const b = ev.target.closest('.chip'); if (!b) return; setHM('earnH','earnM', num(b.dataset.h)); updateEarn(true); });
+}
+function openEarnModal() {
+  $('earnDate').value = localISO(); setHM('earnH','earnM', 0);
+  ['earnType','earnClient','earnNote'].forEach(id => $(id).value = '');
+  document.querySelectorAll('#earnModal .invalid').forEach(x => x.classList.remove('invalid'));
+  document.querySelectorAll('#earnModal .field-err').forEach(x => x.classList.remove('show'));
+  const admin = canApprove();
+  $('earnForRow').classList.toggle('hidden', !admin);
+  if (admin) $('earnFor').innerHTML = teamMembers().map(u => `<option value="${esc(u.name)}" ${u.name === me.name ? 'selected' : ''}>${esc(u.name)}${u.name === me.name ? ' (you)' : ''}</option>`).join('');
+  $('earnInfo').textContent = admin ? 'As an approver, entries you log are approved straight away and added to the balance.' : "This goes in as a request. It won't be added to your balance until Amy approves it.";
+  $('earnSubmit').textContent = admin ? 'Save TiL' : 'Submit TiL request';
+  updateEarn();
+  openModal('earnModal');
+}
+function updateEarn(fromTime) {
+  const d = $('earnDate').value, h = readHM('earnH','earnM');
+  const flags = [];
+  if (d) flags.push(`<span class="flag">${dayOf(d)}</span>`);
+  if (['Sat','Sun'].includes(dayOf(d))) flags.push('<span class="flag we">Weekend</span>');
+  if (BH[d]) flags.push(`<span class="flag bh">${BH[d]}</span>`);
+  $('earnFlags').innerHTML = flags.join('');
+  document.querySelectorAll('#earnChips .chip').forEach(c => c.classList.toggle('active', Math.abs(num(c.dataset.h) - h) < 0.01));
+  const who = canApprove() ? ($('earnFor').value || me.name) : me.name;
+  const s = stats(data[who] || []);
+  $('earnBanner').textContent = h ? `Logging ${hm(h)} - balance will be ${hm(s.balance + h)}${canApprove() ? '' : ' once approved'}` : "Enter the time you've earned";
+  $('earnBannerSub').textContent = s.pEarned && !canApprove() ? `You already have ${hm(s.pEarned)} earned waiting for approval` : '';
+  if (fromTime && h) fieldErr(null, 'earnTimeErr', false);
+}
+async function submitEarn() {
+  const d = $('earnDate').value, h = readHM('earnH','earnM'), type = $('earnType').value, note = $('earnNote').value.trim();
+  const bad = [fieldErr('earnDate', 'earnTimeErr', false),
+    fieldErr('earnH', 'earnTimeErr', !h || !d), fieldErr('earnType', 'earnTypeErr', !type), fieldErr('earnNote', 'earnNoteErr', !note)].some(Boolean);
+  if (bad) { toast('Please fill in the required fields', 'error'); return; }
+  const admin = canApprove();
+  const who = admin ? ($('earnFor').value || me.name) : me.name;
+  const btn = $('earnSubmit'); btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    const r = await api({
+      action: 'saveTilEntry', trainer: who, date: d, day: dayOf(d),
+      client: $('earnClient').value.trim(), typeOfWork: type,
+      totalHrs: h.toFixed(2), stdHrs: '0', otHrs: h.toFixed(2), bankHol: BH[d] ? 'Y' : 'N', weekend: ['Sat','Sun'].includes(dayOf(d)) ? 'Y' : 'N',
+      travel: '0', multiplier: '1.0', tilEarned: h.toFixed(2), approvalStatus: admin ? 'Approved' : 'Pending',
+      tilTaken: 'N', dateUsed: '', hrsUsed: '0', notes: note, location: '', startTime: '', endTime: '',
+    });
+    if (!r.success) throw new Error(r.error || 'Save failed');
+    if (!admin) notify(`TiL earned request: ${who}`, `${who} has logged TiL earned and it's waiting for your approval.\n\nDate: ${fmtDate(d, true)}\nTime: ${hm(h)}\nReason: ${type}${$('earnClient').value.trim() ? `\nClient: ${$('earnClient').value.trim()}` : ''}\nNote: ${note}\n\nOpen the TiL Tracker to approve or decline.`);
+    closeModal('earnModal');
+    toast(admin ? `Saved ${hm(h)} for ${firstName(who)}` : `Request sent. ${hm(h)} will be added once approved.`);
+    await reloadPerson(who);
+  } catch (err) { toast('Save failed: ' + err.message, 'error'); }
+  finally { btn.disabled = false; btn.textContent = admin ? 'Save TiL' : 'Submit TiL request'; }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// REQUEST TIME OFF
+// ═══════════════════════════════════════════════════════════════
+function openTakeModal() {
+  $('takeDate').value = localISO(); setHM('takeH','takeM', 1);
+  ['takeReason','takeNote'].forEach(id => $(id).value = '');
+  $('takeNegOk').checked = false;
+  document.querySelectorAll('#takeModal .invalid').forEach(x => x.classList.remove('invalid'));
+  document.querySelectorAll('#takeModal .field-err').forEach(x => x.classList.remove('show'));
+  setTakeDur('full');
+  openModal('takeModal');
+  renderAway();
+  loadTeam().then(renderAway);
+}
+function setTakeDur(d) {
+  takeDur = d;
+  document.querySelectorAll('#takeChips .chip').forEach(c => c.classList.toggle('active', c.dataset.d === d));
+  $('takeCustom').classList.toggle('hidden', d !== 'custom');
+  updateTake();
+}
+function takeHours() { return takeDur === 'full' ? FULL_DAY_HRS : takeDur === 'half' ? FULL_DAY_HRS / 2 : readHM('takeH','takeM'); }
+function updateTake() {
+  const s = stats(data[me.name] || []), h = takeHours();
+  const after = s.balance - s.pTaken - h;
+  $('takeBal').textContent = hm(s.balance);
+  $('takeBanner').textContent = h ? `Requesting ${hm(h)} - you'll have ${hm(after)} left` : 'How much time would you like off?';
+  $('takeBanner').classList.toggle('neg', after < 0);
+  $('takeBannerSub').textContent = s.pTaken ? `This takes into account ${hm(s.pTaken)} you've already requested. Nothing is deducted until it's approved.` : "Nothing is deducted until it's approved.";
+  $('takeNeg').classList.toggle('hidden', !(h && after < 0));
+  $('takeNegAmt').textContent = hm(after);
+  $('takeSubmit').disabled = !!(h && after < 0 && !$('takeNegOk').checked);
+}
+function renderAway() {
+  const d = $('takeDate').value;
+  $('awayTitle').textContent = `Also off on ${d ? fmtDate(d) : 'this day'}`;
+  const list = [];
+  for (const u of teamMembers()) {
+    if (me && u.name === me.name) continue;
+    for (const e of (data[u.name] || [])) if (isTaken(e) && statusOf(e) !== 'Declined' && dateOf(e) === d) list.push(e);
+  }
+  if (!list.length) {
+    $('awayList').innerHTML = `<div class="away-empty">${teamLoadedAt ? 'Nobody else has TiL booked on this day.' : 'Checking the team…'}</div>`;
+    return;
+  }
+  $('awayList').innerHTML = list.map(e => `<div class="away-item"><div class="avatar soft">${initials(e.trainer)}</div>
+    <div style="flex:1"><div class="away-name">${esc(e.trainer)}</div><div class="away-when">${hrsOf(e) >= FULL_DAY_HRS ? 'Full day' : hm(hrsOf(e))}</div></div>
+    ${statusOf(e) === 'Pending' ? '<span class="badge badge-pending">Pending</span>' : ''}</div>`).join('');
+}
+async function submitTake() {
+  const d = $('takeDate').value, h = takeHours(), reason = $('takeReason').value, note = $('takeNote').value.trim();
+  const bad = [fieldErr('takeDate', 'takeTimeErr', false),
+    takeDur === 'custom' ? fieldErr('takeH', 'takeTimeErr', !h) : false,
+    fieldErr('takeReason', 'takeReasonErr', !reason), fieldErr('takeNote', 'takeNoteErr', !note)].some(Boolean) || !d || !h;
+  if (bad) { toast('Please fill in the required fields', 'error'); return; }
+  const btn = $('takeSubmit'); btn.disabled = true; btn.textContent = 'Sending…';
+  const durTxt = takeDur === 'full' ? `Full day (${hm(h)})` : takeDur === 'half' ? `Half day (${hm(h)})` : hm(h);
+  try {
+    const r = await api({
+      action: 'saveTilEntry', trainer: me.name, date: d, day: dayOf(d),
+      typeOfWork: `TiL Taken - ${reason}`, approvalStatus: 'Pending',
+      tilTaken: 'Y', dateUsed: d, hrsUsed: h.toFixed(2), tilEarned: '0', otHrs: '0', totalHrs: '0', stdHrs: '0',
+      notes: note, client: '', location: '', startTime: '', endTime: '', travel: '0', multiplier: '1', bankHol: 'N', weekend: 'N',
+    });
+    if (!r.success) throw new Error(r.error || 'Save failed');
+    const s = stats(data[me.name] || []);
+    notify(`TiL time off request: ${me.name}`, `${me.name} has requested time off using TiL.\n\nDate: ${fmtDate(d, true)}\nTime: ${durTxt}\nReason: ${reason}\nNote: ${note}\n\nCurrent balance: ${hm(s.balance)}\nBalance after approval: ${hm(s.balance - h)}\n\nOpen the TiL Tracker to approve or decline.`);
+    closeModal('takeModal');
+    toast(`Request sent. ${hm(h)} will come off your balance once approved.`);
+    await reloadPerson(me.name);
+  } catch (err) { toast('Request failed: ' + err.message, 'error'); }
+  finally { btn.textContent = 'Request time off'; updateTake(); }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// APPROVE / DECLINE
+// ═══════════════════════════════════════════════════════════════
+function findEntry(id, who) { return (data[who] || []).find(e => String(e.id) === String(id)); }
+async function approve(id, who, btn) {
+  if (!canApprove()) return;
+  const e = findEntry(id, who); if (!e) { toast('Entry not found, try refreshing', 'error'); return; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Approving…'; }
+  sync('saving', 'Approving…');
+  try {
+    const r = await api({ action: 'approveTilEntry', id, approvedBy: me.name });
+    if (!r.success) throw new Error(r.error || 'Approval failed');
+    e.approvalStatus = 'Approved'; e.approvedBy = me.name;   // optimistic, then confirm from sheet
+    renderMine(); renderApprovals(); renderTeam();
+    toast(`Approved ${hm(hrsOf(e))} for ${firstName(who)}`);
+    notify(`TiL approved: ${who}`, `${isTaken(e) ? 'Time off' : 'TiL earned'} for ${who} has been approved by ${me.name}.\n\nDate: ${fmtDate(dateOf(e), true)}\nTime: ${hm(hrsOf(e))}\nNote: ${e.notes || '-'}`);
+    reloadPerson(who);
+    sync('ok', 'Saved');
+  } catch (err) { toast('Approval failed: ' + err.message, 'error'); sync('error', 'Error'); if (btn) { btn.disabled = false; btn.innerHTML = '&#10003; Approve'; } }
+}
+function openDecline(id, who) {
+  const e = findEntry(id, who); if (!e) return;
+  declining = { id, who };
+  $('declineCtx').innerHTML = `<span>Who</span><span>${esc(who)}</span><span>Type</span><span>${isTaken(e) ? 'Time off' : 'TiL earned'}</span>
+    <span>Date</span><span>${fmtDate(dateOf(e))}</span><span>Time</span><span>${hm(hrsOf(e))}</span>`;
+  $('declineReason').value = '';
+  openModal('declineModal');
+}
+// There's no dedicated "decline" action in the Apps Script, so this re-saves the row
+// with approvalStatus "Declined" (same delete-then-save pattern used for edits).
+async function confirmDecline() {
+  if (!declining) return;
+  const { id, who } = declining, e = findEntry(id, who); if (!e) return;
+  const reason = $('declineReason').value.trim();
+  const btn = $('declineSubmit'); btn.disabled = true; btn.textContent = 'Declining…';
+  const stamp = `[Declined by ${me.name} on ${new Date().toLocaleDateString('en-GB')}${reason ? ': ' + reason : ''}]`;
+  try {
+    await resave(e, { approvalStatus: 'Declined', notes: `${stamp} ${e.notes || ''}`.trim() });
+    closeModal('declineModal');
+    toast(`Declined ${firstName(who)}'s request`);
+    notify(`TiL declined: ${who}`, `${isTaken(e) ? 'Time off' : 'TiL earned'} for ${who} was declined by ${me.name}.\n\nDate: ${fmtDate(dateOf(e), true)}\nTime: ${hm(hrsOf(e))}${reason ? `\nReason: ${reason}` : ''}`);
+    await reloadPerson(who);
+  } catch (err) { toast('Decline failed: ' + err.message, 'error'); }
+  finally { btn.disabled = false; btn.textContent = 'Decline request'; }
+}
+
+// Delete + save with the same fields, applying overrides
+async function resave(e, o) {
+  const t = isTaken(e);
+  const h = o.hours != null ? o.hours : hrsOf(e);
+  const d = o.date || dateOf(e);
+  const params = {
+    action: 'saveTilEntry', id: e.id, isEdit: 'Y', trainer: e.trainer, date: d, day: dayOf(d),
+    client: o.client != null ? o.client : (e.client || ''),
+    typeOfWork: o.typeOfWork != null ? o.typeOfWork : (e.typeOfWork || (t ? 'TiL Taken' : '')),
+    approvalStatus: o.approvalStatus || e.approvalStatus || 'Pending',
+    tilTaken: t ? 'Y' : 'N', dateUsed: t ? d : '', hrsUsed: t ? h.toFixed(2) : '0',
+    tilEarned: t ? '0' : h.toFixed(2), totalHrs: t ? '0' : h.toFixed(2), otHrs: t ? '0' : h.toFixed(2), stdHrs: '0',
+    bankHol: e.bankHol || 'N', weekend: e.weekend || 'N', travel: '0', multiplier: '1.0',
+    notes: o.notes != null ? o.notes : (e.notes || ''), location: e.location || '', startTime: e.startTime || '', endTime: e.endTime || '',
+  };
+  const del = await api({ action: 'deleteTilEntry', id: e.id });
+  if (!del.success) throw new Error(del.error || 'Could not update the row');
+  const r = await api(params);
+  if (!r.success) throw new Error(r.error || 'Save failed');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EDIT / DELETE
+// ═══════════════════════════════════════════════════════════════
+function openEdit(id, who) {
+  const e = findEntry(id, who); if (!e) return;
+  editing = { id, who };
+  const t = isTaken(e);
+  $('editDate').value = dateOf(e); setHM('editH','editM', hrsOf(e));
+  const opts = t ? TAKE_REASONS : EARN_REASONS, cur = reasonOf(e);
+  $('editReason').innerHTML = [...new Set([...(cur && !opts.includes(cur) ? [cur] : []), ...opts])].map(o => `<option ${o === cur ? 'selected' : ''}>${esc(o)}</option>`).join('');
+  $('editClientRow').classList.toggle('hidden', t);
+  $('editClient').value = e.client || '';
+  $('editNote').value = e.notes || '';
+  $('editInfo').textContent = canApprove() ? `Editing as ${me.name}. The status stays as it is (${statusOf(e)}).` : 'Changes will be sent to Amy for approval again.';
+  openModal('editModal');
+}
+async function saveEdit() {
+  if (!editing) return;
+  const e = findEntry(editing.id, editing.who); if (!e) return;
+  const h = readHM('editH','editM'), note = $('editNote').value.trim();
+  if (!h || !note) { toast('Time and note are both required', 'error'); return; }
+  const t = isTaken(e), btn = $('editSubmit'); btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    await resave(e, {
+      date: $('editDate').value, hours: h, notes: note,
+      typeOfWork: t ? `TiL Taken - ${$('editReason').value}` : $('editReason').value,
+      client: t ? '' : $('editClient').value.trim(),
+      approvalStatus: canApprove() ? (e.approvalStatus || 'Pending') : 'Pending',
+    });
+    closeModal('editModal');
+    toast('Entry updated');
+    await reloadPerson(editing.who);
+  } catch (err) { toast('Edit failed: ' + err.message, 'error'); }
+  finally { btn.disabled = false; btn.textContent = 'Save changes'; }
+}
+async function removeEntry(id, who) {
+  const e = findEntry(id, who); if (!e) return;
+  const pending = statusOf(e) === 'Pending';
+  if (!confirm(pending ? 'Cancel this request?' : 'Delete this entry? It will be hidden but kept in the spreadsheet.')) return;
+  sync('saving', 'Deleting…');
+  try {
+    const r = await api({ action: 'deleteTilEntry', id });
+    if (!r.success) throw new Error(r.error || 'Delete failed');
+    toast(pending ? 'Request cancelled' : 'Entry deleted');
+    if (pending && !canApprove()) notify(`TiL request cancelled: ${who}`, `${who} cancelled a pending ${isTaken(e) ? 'time off' : 'TiL earned'} request.\n\nDate: ${fmtDate(dateOf(e), true)}\nTime: ${hm(hrsOf(e))}`);
+    await reloadPerson(who);
+    sync('ok', 'Saved');
+  } catch (err) { toast('Delete failed: ' + err.message, 'error'); sync('error', 'Error'); }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════════════
+function sync(state, label) { $('syncDot').className = 'sync-dot ' + state; $('syncLabel').textContent = label; }
+function toast(msg, type) {
+  const t = document.createElement('div'); t.className = 'toast ' + (type || ''); t.textContent = msg;
+  $('toasts').appendChild(t); setTimeout(() => t.remove(), 3800);
+}
+</script>
+</body>
+</html>
