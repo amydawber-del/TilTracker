@@ -205,6 +205,28 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
 .field-err.show{display:block;}
 .warn-box{background:var(--s-red-bg);border:1px solid #f6c6ce;border-radius:10px;padding:11px 13px;font-size:13px;color:var(--s-red);margin-bottom:14px;}
 .warn-box label{display:flex;gap:8px;align-items:flex-start;margin-top:8px;color:var(--s-text-secondary);font-size:12px;cursor:pointer;}
+.notice-bar{background:#FFF4D6;border-bottom:1px solid #f5dc8f;color:#6b3d03;padding:12px 28px;display:flex;gap:14px;align-items:flex-start;font-size:13px;line-height:1.5;}
+.notice-bar .nb-icon{font-size:18px;line-height:1.3;}
+.notice-bar .nb-text{flex:1;}
+.notice-bar .nb-text b{color:#4a2a02;}
+.notice-bar button{flex-shrink:0;background:#fff;border:1px solid #e8c766;color:#6b3d03;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;}
+.notice-bar button:hover{background:#fff9e6;}
+.expiry-alert{position:relative;z-index:1;margin-top:14px;background:rgba(251,191,36,.18);border:1px solid rgba(251,191,36,.55);border-radius:10px;padding:9px 12px;font-size:12.5px;line-height:1.5;color:#fff;}
+.expiry-alert b{color:#fde68a;}
+.expiry-alert.lost{background:rgba(248,113,113,.18);border-color:rgba(248,113,113,.5);}
+.expiry-alert.lost b{color:#fecaca;}
+.lot{display:flex;align-items:center;gap:14px;padding:12px 18px;border-top:1px solid var(--s-border);font-size:13px;}
+.lot:first-child{border-top:none;}
+.lot-main{flex:1;min-width:0;}
+.lot-title{font-weight:600;color:var(--s-text);}
+.lot-meta{font-size:12px;color:var(--s-text-muted,#6B7092);margin-top:2px;}
+.lot-hrs{font-weight:700;white-space:nowrap;text-align:right;}
+.lot-hrs small{display:block;font-weight:500;font-size:11px;color:var(--s-text-muted,#6B7092);}
+.lot.soon{background:#FFF9E8;}
+.lot.gone{opacity:.55;}
+.fifo-note{font-size:12px;color:#4a4f73;background:#f4f3ff;border:1px solid #e0dcff;border-radius:10px;padding:9px 12px;margin:0 0 14px;line-height:1.5;}
+.fifo-note.warn{background:var(--s-amber-bg);border-color:#f5dc8f;color:#7a4504;}
+@media(max-width:700px){.notice-bar{padding:12px 16px;}}
 .info-box{background:var(--s-amber-bg);border:1px solid #f5dc8f;border-radius:10px;padding:10px 13px;font-size:12px;color:#7a4504;margin-bottom:14px;}
 .away-title{font-size:13px;color:var(--s-text-secondary);margin:4px 0 8px;}
 .away-list{max-height:180px;overflow-y:auto;border-top:1px solid var(--s-border);margin-bottom:18px;}
@@ -336,6 +358,12 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
     </div>
   </header>
 
+  <div class="notice-bar" id="noticeBar">
+    <div class="nb-icon">&#9888;&#65039;</div>
+    <div class="nb-text"><b>New: TiL now expires.</b> TiL must be used within 12 months of the day it's approved, or it's lost. When you take time off, your oldest TiL is always used first. TiL that was already approved before <span id="goLiveTxt"></span> counts from that date, so everyone starts with a full 12 months. You can see your dates in the <b>TiL expiry</b> section below.</div>
+    <button type="button" onclick="$('noticeBar').classList.add('hidden')">Got it</button>
+  </div>
+
   <!-- ═════════ MY TIL ═════════ -->
   <main class="page" id="page-my">
     <div class="page-head">
@@ -351,6 +379,7 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
         <div class="balance-label">Available TiL balance</div>
         <div class="balance-value" id="heroBalance">&ndash;</div>
         <div class="balance-days" id="heroDays">&nbsp;</div>
+        <div id="heroExpiry"></div>
         <div class="balance-pending" id="heroPending"></div>
         <div class="balance-actions">
           <button class="btn btn-primary" onclick="openEarnModal()">+ Log TiL earned</button>
@@ -362,7 +391,14 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
         <div class="stat"><div class="stat-label">Total taken</div><div class="stat-value c-purple" id="stTaken">&ndash;</div><div class="stat-sub" id="stTakenSub">approved</div></div>
         <div class="stat"><div class="stat-label">Awaiting approval</div><div class="stat-value c-amber" id="stPending">0</div><div class="stat-sub" id="stPendingSub">requests</div></div>
         <div class="stat"><div class="stat-label">Balance if all approved</div><div class="stat-value" id="stProjected">&ndash;</div><div class="stat-sub">including pending</div></div>
+        <div class="stat"><div class="stat-label">Expiring in 60 days</div><div class="stat-value" id="stSoon">&ndash;</div><div class="stat-sub" id="stSoonSub">nothing to lose</div></div>
+        <div class="stat"><div class="stat-label">Expired so far</div><div class="stat-value" id="stLost">&ndash;</div><div class="stat-sub">removed from balance</div></div>
       </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr"><span class="card-title">TiL expiry</span><span class="card-meta">Oldest is used first &middot; expires 12 months after approval</span></div>
+      <div id="expiryList"></div>
     </div>
 
     <div class="card">
@@ -407,7 +443,7 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
     <div class="card">
       <div class="card-hdr"><span class="card-title">Team summary</span><span class="card-meta">Click a row to see their entries</span></div>
       <div class="tbl-wrap"><table>
-        <thead><tr><th>Name</th><th>Balance</th><th>Earned</th><th>Taken</th><th>Pending</th><th>Status</th></tr></thead>
+        <thead><tr><th>Name</th><th>Balance</th><th>Earned</th><th>Taken</th><th>Expiring (60 days)</th><th>Pending</th><th>Status</th></tr></thead>
         <tbody id="teamTbody"></tbody>
       </table></div>
     </div>
@@ -416,6 +452,7 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
         <span class="card-title" id="teamDetailTitle">&ndash;</span>
         <div class="seg" id="teamSeg"><button class="active" data-f="all">All</button><button data-f="pending">Pending</button><button data-f="earned">Earned</button><button data-f="taken">Taken</button><button data-f="declined">Declined</button></div>
       </div>
+      <div id="teamDetailExpiry" style="border-bottom:1px solid var(--s-border)"></div>
       <div id="teamDetailList"></div>
     </div>
   </main>
@@ -475,6 +512,7 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
   <div class="modal" role="dialog" aria-labelledby="takeTitle">
     <div class="modal-head"><div class="modal-title" id="takeTitle">Request time off</div><button class="modal-close" onclick="closeModal('takeModal')">Close</button></div>
     <div class="bal-strip"><span>Your current balance</span><b id="takeBal">&ndash;</b></div>
+    <div class="fifo-note hidden" id="takeFifo"></div>
     <div class="summary-banner" id="takeBanner">&ndash;</div>
     <div class="summary-sub" id="takeBannerSub"></div>
 
@@ -572,8 +610,13 @@ const PERSON_EMAILS = {
 const FULL_DAY_HRS = 8;              // one working day of TiL
 const HALF_DAY_HRS = 4;              // half a working day of TiL
 const OLD_FULL_DAY_HRS = 7.5;        // older entries were logged as 7.5h, still treat these as a full day
+// TiL expiry: TiL must be used within 12 months of the day it was approved. Oldest TiL is used first (first in, first out).
+const GO_LIVE_DATE  = '2026-11-20';  // TiL approved before the expiry rules started counts from this date
+const EXPIRY_MONTHS = 12;
+const WARN_DAYS     = 60;
+const APPROVED_STAMP_RE = /\s*\[TiL approved on (\d{4}-\d{2}-\d{2})\]\s*/;
 const LS_USER  = 'til_trainer';
-const LS_CACHE = 'til_v4_cache';
+const LS_CACHE = 'til_v5_cache';
 const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const EARN_REASONS = ['Onsite Training','Online Training','Accounting Go-Live','Evening Demo','Weekend Session','Bank Holiday Cover','Travel Day','Support Visit','Other'];
 const TAKE_REASONS = ['Day off in lieu','Finish early','Start late','Appointment','Personal','Other'];
@@ -631,6 +674,52 @@ const hrsOf    = e => isTaken(e) ? num(e.hrsUsed) : (isFinite(parseFloat(e.tilEa
 const reasonOf = e => isTaken(e) ? String(e.typeOfWork||'').replace(/^TiL Taken\s*-?\s*/i,'') : (e.typeOfWork || '');
 const dateOf   = e => isoOf(isTaken(e) ? (e.dateUsed || e.date) : e.date);
 
+function addMonthsISO(iso, n) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const t = new Date(y, m - 1 + n, 1);
+  const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+  t.setDate(Math.min(d, last));
+  return localISO(t);
+}
+function addDaysISO(iso, n) { const t = new Date(iso + 'T00:00:00'); t.setDate(t.getDate() + n); return localISO(t); }
+function daysBetween(a, b) { return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000); }
+const approvedOnOf = e => e.approvedStamp || GO_LIVE_DATE;
+
+// First in, first out. Every approved "earned" entry is a lot that expires 12 months after approval.
+// Approved time off is taken from the oldest lot that is still valid on the day, then the next, and so on.
+function computeLots(ents, opts = {}) {
+  const today = opts.today || localISO();
+  const live = ents.filter(e => statusOf(e) === 'Approved' || (opts.pendingTakes && isTaken(e) && statusOf(e) === 'Pending'));
+  const lots = live.filter(e => !isTaken(e)).map(e => {
+    const approvedOn = approvedOnOf(e), h = hrsOf(e);
+    return { id: String(e.id), from: dateOf(e), earnedOn: dateOf(e), approvedOn, hours: h, left: h, expires: addMonthsISO(approvedOn, EXPIRY_MONTHS), reason: reasonOf(e), client: e.client || '' };
+  }).sort((a, b) => a.approvedOn !== b.approvedOn ? (a.approvedOn > b.approvedOn ? 1 : -1) : (a.earnedOn > b.earnedOn ? 1 : -1));
+  const takes = live.filter(isTaken).map(e => ({ date: dateOf(e), hours: hrsOf(e) }));
+  if (opts.extraTake) takes.push(opts.extraTake);
+  takes.sort((a, b) => a.date > b.date ? 1 : -1);
+  let deficit = 0;
+  for (const t of takes) {
+    let need = t.hours;
+    for (const l of lots) {
+      if (need <= 1e-9) break;
+      if (l.left <= 1e-9 || l.from > t.date || l.expires < t.date) continue;
+      const u = Math.min(l.left, need); l.left -= u; need -= u;
+    }
+    if (need > 1e-9) deficit += need;
+  }
+  lots.forEach(l => { l.expired = l.expires < today; l.daysLeft = daysBetween(today, l.expires); });
+  for (const l of lots) {            // time off with nothing valid to use is paid back from the oldest live TiL
+    if (deficit <= 1e-9) break;
+    if (l.expired || l.left <= 1e-9) continue;
+    const u = Math.min(l.left, deficit); l.left -= u; deficit -= u;
+  }
+  const sum = a => a.reduce((t, l) => t + l.left, 0);
+  const alive = lots.filter(l => !l.expired && l.left > 1e-9);
+  const lost  = lots.filter(l => l.expired && l.left > 1e-9);
+  const limit = addDaysISO(today, WARN_DAYS);
+  const soon  = alive.filter(l => l.expires <= limit);
+  return { lots, alive, lost, soon, soonHrs: sum(soon), lostHrs: sum(lost), balance: sum(alive) - Math.max(0, deficit) };
+}
 function stats(ents) {
   let earned = 0, taken = 0, pEarned = 0, pTaken = 0, nPending = 0, nEarned = 0, nTaken = 0;
   for (const e of ents) {
@@ -638,7 +727,11 @@ function stats(ents) {
     if (st === 'Approved') { if (isTaken(e)) { taken += h; nTaken++; } else { earned += h; nEarned++; } }
     else if (st === 'Pending') { nPending++; if (isTaken(e)) pTaken += h; else pEarned += h; }
   }
-  return { balance: earned - taken, earned, taken, pEarned, pTaken, nPending, nEarned, nTaken };
+  const c = computeLots(ents);
+  return { balance: c.balance, earned, taken, pEarned, pTaken, nPending, nEarned, nTaken, lots: c, soonHrs: c.soonHrs, lostHrs: c.lostHrs };
+}
+function soonText(c) {
+  return c.soon.map(l => `<b>${hm(l.left)}</b> on ${fmtDate(l.expires)}`).join(', ');
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -653,7 +746,10 @@ async function api(params) {
 async function fetchLog(name) {
   const r = await api({ action: 'getTilLog', trainer: name });
   if (!r.success) throw new Error(r.error || 'getTilLog failed');
-  return (r.entries || []).map(e => ({ ...e, trainer: e.trainer || name }));
+  return (r.entries || []).map(e => {
+    const m = String(e.notes || '').match(APPROVED_STAMP_RE);
+    return { ...e, trainer: e.trainer || name, notes: m ? String(e.notes).replace(APPROVED_STAMP_RE, ' ').trim() : e.notes, approvedStamp: m ? m[1] : '' };
+  });
 }
 function notify(subject, body) { api({ action: 'notifyTilEmail', to: NOTIFY_EMAIL, subject, body }).catch(() => {}); }
 // Email address for a person: from the list at the top of the file, or an email column in the Users sheet if there is one.
@@ -748,6 +844,7 @@ function loginSuccess(u) {
   try { localStorage.setItem(LS_USER, u.name); } catch (_) {}
   $('loginScreen').classList.add('hidden');
   $('app').classList.remove('hidden'); $('sidebar').classList.remove('hidden');
+  $('goLiveTxt').textContent = fmtDate(GO_LIVE_DATE, true); $('noticeBar').classList.remove('hidden');
   $('hdrAvatar').textContent = initials(u.name); $('hdrName').textContent = u.name;
   $('myTitle').textContent = `Hi ${firstName(u.name)}`;
   document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !canApprove()));
@@ -820,6 +917,14 @@ function renderMine() {
   const chips = [];
   if (s.pEarned) chips.push(`<span class="pend-chip">&#9203; <b>${hm(s.pEarned, true)}</b> earned awaiting approval</span>`);
   if (s.pTaken)  chips.push(`<span class="pend-chip">&#9203; <b>${hm(-s.pTaken)}</b> time off awaiting approval</span>`);
+  const c = s.lots, alerts = [];
+  if (c.soon.length) alerts.push(`<div class="expiry-alert">&#9888; <b>${hm(s.soonHrs)}</b> will expire in the next ${WARN_DAYS} days: ${soonText(c)}. Request time off before then so you don't lose it.</div>`);
+  if (c.lostHrs > 0) alerts.push(`<div class="expiry-alert lost">&#10060; <b>${hm(c.lostHrs)}</b> has expired and been taken off your balance.</div>`);
+  $('heroExpiry').innerHTML = alerts.join('');
+  $('stSoon').textContent = hm(s.soonHrs); $('stSoon').className = 'stat-value ' + (s.soonHrs > 0 ? 'c-amber' : '');
+  $('stSoonSub').textContent = c.soon.length ? `first on ${fmtDate(c.soon[0].expires)}` : 'nothing to lose';
+  $('stLost').textContent = hm(c.lostHrs); $('stLost').className = 'stat-value ' + (c.lostHrs > 0 ? 'c-red' : '');
+  $('expiryList').innerHTML = expiryRows(c);
   $('heroPending').innerHTML = chips.join('') || '<span class="pend-chip">Nothing waiting for approval</span>';
   $('stEarned').textContent = hm(s.earned); $('stEarnedSub').textContent = `${s.nEarned} approved ${s.nEarned === 1 ? 'entry' : 'entries'}`;
   $('stTaken').textContent  = hm(s.taken);  $('stTakenSub').textContent  = `${s.nTaken} approved ${s.nTaken === 1 ? 'request' : 'requests'}`;
@@ -828,6 +933,25 @@ function renderMine() {
   $('stProjected').textContent = hm(proj); $('stProjected').className = 'stat-value ' + (proj < 0 ? 'c-red' : '');
   $('myList').innerHTML = entryList(ents, myFilter, false);
   renderChart(ents);
+}
+
+function expiryRows(c) {
+  const rows = [...c.alive, ...c.lost];
+  if (!rows.length) return '<div class="empty">No approved TiL to show yet. Once TiL you earn is approved, its expiry date will appear here.</div>';
+  return rows.map(l => {
+    const soon = !l.expired && l.daysLeft <= WARN_DAYS;
+    const badge = l.expired ? '<span class="badge badge-declined">Expired</span>'
+      : soon ? `<span class="badge badge-pending">Expires in ${l.daysLeft} ${l.daysLeft === 1 ? 'day' : 'days'}</span>`
+      : `<span class="badge badge-approved">${l.daysLeft} days left</span>`;
+    return `<div class="lot ${soon ? 'soon' : ''} ${l.expired ? 'gone' : ''}">
+      <div class="lot-main">
+        <div class="lot-title">${esc(l.reason || 'TiL earned')}${l.client ? ' - ' + esc(l.client) : ''}</div>
+        <div class="lot-meta">Earned ${fmtDate(l.earnedOn)} &middot; approved ${fmtDate(l.approvedOn)} &middot; ${l.expired ? 'expired' : 'expires'} ${fmtDate(l.expires)}</div>
+      </div>
+      <div>${badge}</div>
+      <div class="lot-hrs ${l.expired ? 'c-red' : ''}">${hm(l.left)}<small>${l.left < l.hours - 0.001 ? 'left of ' + hm(l.hours) : 'of ' + hm(l.hours)}</small></div>
+    </div>`;
+  }).join('');
 }
 
 function filterEntries(ents, f) {
@@ -871,9 +995,11 @@ function entryList(ents, f, adminView) {
 
 function renderChart(ents) {
   if (typeof Chart === 'undefined') return;
-  const rows = ents.filter(e => statusOf(e) === 'Approved').sort((a,b) => dateOf(a) > dateOf(b) ? 1 : -1);
+  const rows = ents.filter(e => statusOf(e) === 'Approved').map(e => ({ d: dateOf(e), h: isTaken(e) ? -hrsOf(e) : hrsOf(e) }));
+  computeLots(ents).lost.forEach(l => rows.push({ d: l.expires, h: -l.left }));   // expired TiL drops off the line
+  rows.sort((a,b) => a.d > b.d ? 1 : -1);
   let run = 0; const labels = [], vals = [];
-  rows.forEach(e => { run += isTaken(e) ? -hrsOf(e) : hrsOf(e); labels.push(new Date(dateOf(e)+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short'})); vals.push(+run.toFixed(2)); });
+  rows.forEach(r => { run += r.h; labels.push(new Date(r.d+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short'})); vals.push(+run.toFixed(2)); });
   const cfg = {
     type: 'line',
     data: { labels, datasets: [{ data: vals, borderColor: '#5B4BE7', backgroundColor: 'rgba(91,75,231,.08)', borderWidth: 2, pointRadius: 3, pointBackgroundColor: '#5B4BE7', tension: .3, fill: true }] },
@@ -931,6 +1057,7 @@ function renderApprovals() {
 // ═══════════════════════════════════════════════════════════════
 function health(s) {
   if (s.balance < 0) return { t: 'Negative balance', c: 'c-red' };
+  if (s.soonHrs > 0) return { t: 'Expiring soon', c: 'c-amber' };
   if (s.earned > 0 && s.taken === 0) return { t: 'Not using TiL', c: 'c-amber' };
   if (s.balance >= FULL_DAY_HRS * 3) return { t: 'High balance', c: 'c-amber' };
   return { t: 'Healthy', c: 'c-green' };
@@ -945,13 +1072,16 @@ function renderTeam() {
       <td><div class="name-cell"><div class="avatar soft">${initials(u.name)}</div>${esc(u.name)}</div></td>
       <td><b class="${s.balance < 0 ? 'c-red' : ''}">${hm(s.balance)}</b></td>
       <td class="c-green">${hm(s.earned)}</td><td class="c-purple">${hm(s.taken)}</td>
+      <td>${s.soonHrs > 0 ? `<b class="c-amber">${hm(s.soonHrs)}</b><div style="font-size:11px;color:var(--s-text-faint)">from ${fmtDate(s.lots.soon[0].expires)}</div>` : '<span style="color:var(--s-text-faint)">-</span>'}</td>
       <td>${s.nPending ? `<span class="badge badge-pending">&#9679; ${s.nPending}</span>` : '<span style="color:var(--s-text-faint)">-</span>'}</td>
       <td><span class="health ${hl.c}">${hl.t}</span></td>
     </tr>`;
-  }).join('') || '<tr><td colspan="6"><div class="empty">No people found</div></td></tr>';
+  }).join('') || '<tr><td colspan="7"><div class="empty">No people found</div></td></tr>';
   const acts = [];
   for (const u of people) {
     const s = stats(data[u.name] || []);
+    if (s.soonHrs > 0) acts.push(['warn', `<b>${esc(u.name)}</b> will lose ${hm(s.soonHrs)} of TiL in the next ${WARN_DAYS} days unless they use it (${soonText(s.lots)})`]);
+    if (s.lostHrs > 0) acts.push(['danger', `<b>${esc(u.name)}</b> has already lost ${hm(s.lostHrs)} of expired TiL`]);
     if (s.balance < 0) acts.push(['danger', `<b>${esc(u.name)}</b> is at ${hm(s.balance)} and needs a plan to make it up`]);
     else if (s.nPending) acts.push(['warn', `<b>${esc(u.name)}</b> has ${s.nPending} ${s.nPending === 1 ? 'request' : 'requests'} waiting for approval`]);
     else if (s.earned > 0 && s.taken === 0) acts.push(['', `<b>${esc(u.name)}</b> hasn't taken any TiL yet, worth a check-in`]);
@@ -965,7 +1095,8 @@ function renderTeamDetail() {
   if (!selectedTrainer) return;
   $('teamDetail').classList.remove('hidden');
   const s = stats(data[selectedTrainer] || []);
-  $('teamDetailTitle').innerHTML = `${esc(selectedTrainer)} <span class="card-meta">&middot; balance ${hm(s.balance)}</span>`;
+  $('teamDetailTitle').innerHTML = `${esc(selectedTrainer)} <span class="card-meta">&middot; balance ${hm(s.balance)}${s.soonHrs > 0 ? ' &middot; ' + hm(s.soonHrs) + ' expiring soon' : ''}</span>`;
+  $('teamDetailExpiry').innerHTML = expiryRows(s.lots);
   $('teamDetailList').innerHTML = entryList(data[selectedTrainer] || [], teamFilter, true);
 }
 
@@ -992,7 +1123,7 @@ function openEarnModal() {
   const admin = canApprove();
   $('earnForRow').classList.toggle('hidden', !admin);
   if (admin) $('earnFor').innerHTML = teamMembers().map(u => `<option value="${esc(u.name)}" ${u.name === me.name ? 'selected' : ''}>${esc(u.name)}${u.name === me.name ? ' (you)' : ''}</option>`).join('');
-  $('earnInfo').textContent = admin ? 'As an approver, entries you log are approved straight away and added to the balance.' : "This goes in as a request. It won't be added to your balance until Amy approves it.";
+  $('earnInfo').textContent = admin ? 'As an approver, entries you log are approved straight away and added to the balance. The 12 month expiry starts today.' : "This goes in as a request. It won't be added to your balance until Amy approves it. TiL expires 12 months after it's approved, so use it before then.";
   $('earnSubmit').textContent = admin ? 'Save TiL' : 'Submit TiL request';
   updateEarn();
   openModal('earnModal');
@@ -1025,7 +1156,7 @@ async function submitEarn() {
       client: $('earnClient').value.trim(), typeOfWork: type,
       totalHrs: h.toFixed(2), stdHrs: '0', otHrs: h.toFixed(2), bankHol: BH[d] ? 'Y' : 'N', weekend: ['Sat','Sun'].includes(dayOf(d)) ? 'Y' : 'N',
       travel: '0', multiplier: '1.0', tilEarned: h.toFixed(2), approvalStatus: admin ? 'Approved' : 'Pending',
-      tilTaken: 'N', dateUsed: '', hrsUsed: '0', notes: note, location: '', startTime: '', endTime: '',
+      tilTaken: 'N', dateUsed: '', hrsUsed: '0', notes: admin ? `${note} [TiL approved on ${localISO()}]` : note, location: '', startTime: '', endTime: '',
     });
     if (!r.success) throw new Error(r.error || 'Save failed');
     if (!admin) notify(`TiL earned request: ${who}`, `${who} has logged TiL earned and it's waiting for your approval.\n\nDate: ${fmtDate(d, true)}\nTime: ${hm(h)}\nReason: ${type}${$('earnClient').value.trim() ? `\nClient: ${$('earnClient').value.trim()}` : ''}\nNote: ${note}\n\nOpen the TiL Tracker to approve or decline.`);
@@ -1064,9 +1195,25 @@ function updateTake() {
   $('takeBanner').textContent = h ? `Requesting ${hm(h)} - you'll have ${hm(after)} left` : 'How much time would you like off?';
   $('takeBanner').classList.toggle('neg', after < 0);
   $('takeBannerSub').textContent = s.pTaken ? `This takes into account ${hm(s.pTaken)} you've already requested. Nothing is deducted until it's approved.` : "Nothing is deducted until it's approved.";
+  renderFifo(h);
   $('takeNeg').classList.toggle('hidden', !(h && after < 0));
   $('takeNegAmt').textContent = hm(after);
   $('takeSubmit').disabled = !!(h && after < 0 && !$('takeNegOk').checked);
+}
+function renderFifo(h) {
+  const box = $('takeFifo');
+  if (!h || !me) { box.classList.add('hidden'); return; }
+  const ents = data[me.name] || [], date = $('takeDate').value || localISO();
+  const base = computeLots(ents, { pendingTakes: true });
+  const withNew = computeLots(ents, { pendingTakes: true, extraTake: { date, hours: h } });
+  const used = [];
+  base.lots.forEach((l, i) => { const u = l.left - withNew.lots[i].left; if (u > 0.001 && !l.expired) used.push(`<b>${hm(u)}</b> from the TiL that expires ${fmtDate(l.expires)}`); });
+  const cantUse = base.alive.filter(l => l.expires < date);
+  let html = used.length ? `Your oldest TiL is used first: ${used.join(', then ')}.` : '';
+  if (cantUse.length) html += `${html ? ' ' : ''}&#9888; ${cantUse.map(l => `<b>${hm(l.left)}</b> expires on ${fmtDate(l.expires)}`).join(' and ')}, which is before the day you've picked, so it can't be used for this request.`;
+  box.innerHTML = html;
+  box.classList.toggle('warn', cantUse.length > 0);
+  box.classList.toggle('hidden', !html);
 }
 function renderAway() {
   const d = $('takeDate').value;
@@ -1119,14 +1266,23 @@ async function approve(id, who, btn) {
   if (btn) { btn.disabled = true; btn.textContent = 'Approving…'; }
   sync('saving', 'Approving…');
   try {
-    const r = await api({ action: 'approveTilEntry', id, approvedBy: me.name });
+    const today = localISO();
+    let useId = id;
+    // Earned TiL expires 12 months after approval, so record today's date against it first.
+    if (!isTaken(e)) await resave(e, { stamp: today });
+    let r = await api({ action: 'approveTilEntry', id: useId, approvedBy: me.name });
+    if (!r.success && !isTaken(e)) {      // the row may have a new id after being re-saved, so find it again
+      const fresh = await fetchLog(who);
+      const m = fresh.find(x => x.approvedStamp === today && statusOf(x) === 'Pending' && !isTaken(x) && dateOf(x) === dateOf(e) && Math.abs(hrsOf(x) - hrsOf(e)) < 0.001);
+      if (m) { useId = m.id; r = await api({ action: 'approveTilEntry', id: useId, approvedBy: me.name }); }
+    }
     if (!r.success) throw new Error(r.error || 'Approval failed');
-    e.approvalStatus = 'Approved'; e.approvedBy = me.name;   // optimistic, then confirm from sheet
+    e.approvalStatus = 'Approved'; e.approvedBy = me.name; if (!isTaken(e)) e.approvedStamp = today;   // optimistic, then confirm from sheet
     renderMine(); renderApprovals(); renderTeam();
     toast(`Approved ${hm(hrsOf(e))} for ${firstName(who)}`);
     const what = isTaken(e) ? 'time off' : 'TiL earned';
     notifyPerson(who, `Your TiL request was approved`,
-      `Hi ${firstName(who)}, your ${what} request has been approved by ${me.name}.\n\nDate: ${fmtDate(dateOf(e), true)}\nTime: ${hm(hrsOf(e))}\nNote: ${e.notes || '-'}`,
+      `Hi ${firstName(who)}, your ${what} request has been approved by ${me.name}.\n\nDate: ${fmtDate(dateOf(e), true)}\nTime: ${hm(hrsOf(e))}\nNote: ${e.notes || '-'}${isTaken(e) ? '' : `\n\nThis TiL expires on ${fmtDate(addMonthsISO(localISO(), EXPIRY_MONTHS), true)}, so please use it before then. Your oldest TiL is always used first.`}`,
       `TiL approved: ${who}`,
       `${isTaken(e) ? 'Time off' : 'TiL earned'} for ${who} has been approved by ${me.name}.\n\nDate: ${fmtDate(dateOf(e), true)}\nTime: ${hm(hrsOf(e))}\nNote: ${e.notes || '-'}`);
     reloadPerson(who);
@@ -1178,6 +1334,9 @@ async function resave(e, o) {
     bankHol: e.bankHol || 'N', weekend: e.weekend || 'N', travel: '0', multiplier: '1.0',
     notes: o.notes != null ? o.notes : (e.notes || ''), location: e.location || '', startTime: e.startTime || '', endTime: e.endTime || '',
   };
+  // keep the approval date (it lives at the end of the notes) so the 12 month clock isn't reset by an edit
+  const status = params.approvalStatus, stampDate = o.stamp !== undefined ? o.stamp : e.approvedStamp;
+  if (!t && stampDate && (status === 'Approved' || o.stamp)) params.notes = `${params.notes} [TiL approved on ${stampDate}]`.trim();
   const del = await api({ action: 'deleteTilEntry', id: e.id });
   if (!del.success) throw new Error(del.error || 'Could not update the row');
   const r = await api(params);
