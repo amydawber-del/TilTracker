@@ -560,6 +560,13 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
 // ═══════════════════════════════════════════════════════════════
 const API_URL      = 'https://script.google.com/macros/s/AKfycbzCvBhFSPyyoaVsui0DCxvGQQa0V7e_UCJ5LfqvcSysTHTFlNRcx4ewlET5TyouJ0ZYow/exec';
 const NOTIFY_EMAIL = 'aaaalnnnx2mlkff5mzsfknppxm@agentsoftware.slack.com'; // Amy Dawber (Slack)
+// Who gets told when their request is approved or declined (matched on first name).
+// To add someone, add a line here. Amy still gets a copy in her Slack channel (NOTIFY_EMAIL).
+const PERSON_EMAILS = {
+  'jess':  'jess.benjamin-smith@agentsoftware.net',
+  'maria': 'maria.duffy@agentsoftware.net',
+  'max':   'max.hornby@agentsoftware.net',
+};
 // Working day is 9:00 AM - 5:30 PM with a 30 minute unpaid break = 8 paid hours.
 // A half day is 4 paid hours (9:00 AM - 1:00 PM, or 1:30 PM - 5:30 PM).
 const FULL_DAY_HRS = 8;              // one working day of TiL
@@ -649,6 +656,17 @@ async function fetchLog(name) {
   return (r.entries || []).map(e => ({ ...e, trainer: e.trainer || name }));
 }
 function notify(subject, body) { api({ action: 'notifyTilEmail', to: NOTIFY_EMAIL, subject, body }).catch(() => {}); }
+// Email address for a person: from the list at the top of the file, or an email column in the Users sheet if there is one.
+function emailFor(name) {
+  const u = USERS.find(x => x.name === name);
+  return PERSON_EMAILS[firstName(name).toLowerCase()] || (u && u.email) || '';
+}
+// Tell the person whose request it was (their own message), and keep Amy's copy as before.
+function notifyPerson(who, subject, body, amySubject, amyBody) {
+  const to = emailFor(who);
+  if (to) api({ action: 'notifyTilEmail', to, subject, body }).catch(() => {});
+  if (!to || to.toLowerCase() !== NOTIFY_EMAIL.toLowerCase()) notify(amySubject, amyBody);
+}
 
 // ═══════════════════════════════════════════════════════════════
 // BOOT + LOGIN
@@ -685,7 +703,7 @@ async function boot() {
     const r = await api({ action: 'getUsers' });
     if (!r.success) throw new Error(r.error || 'getUsers failed');
     USERS = (r.users || []).filter(u => u.active !== false)
-      .map(u => ({ name: String(u.name||'').trim(), pin: String(u.pin||'').trim(), role: String(u.role||'trainer').trim().toLowerCase() }))
+      .map(u => ({ name: String(u.name||'').trim(), email: String(u.email||'').trim(), pin: String(u.pin||'').trim(), role: String(u.role||'trainer').trim().toLowerCase() }))
       .filter(u => u.name);
     if (!USERS.length) { loginStatus('error', 'No active users found in the Users sheet.'); return; }
   } catch (err) {
@@ -1106,7 +1124,11 @@ async function approve(id, who, btn) {
     e.approvalStatus = 'Approved'; e.approvedBy = me.name;   // optimistic, then confirm from sheet
     renderMine(); renderApprovals(); renderTeam();
     toast(`Approved ${hm(hrsOf(e))} for ${firstName(who)}`);
-    notify(`TiL approved: ${who}`, `${isTaken(e) ? 'Time off' : 'TiL earned'} for ${who} has been approved by ${me.name}.\n\nDate: ${fmtDate(dateOf(e), true)}\nTime: ${hm(hrsOf(e))}\nNote: ${e.notes || '-'}`);
+    const what = isTaken(e) ? 'time off' : 'TiL earned';
+    notifyPerson(who, `Your TiL request was approved`,
+      `Hi ${firstName(who)}, your ${what} request has been approved by ${me.name}.\n\nDate: ${fmtDate(dateOf(e), true)}\nTime: ${hm(hrsOf(e))}\nNote: ${e.notes || '-'}`,
+      `TiL approved: ${who}`,
+      `${isTaken(e) ? 'Time off' : 'TiL earned'} for ${who} has been approved by ${me.name}.\n\nDate: ${fmtDate(dateOf(e), true)}\nTime: ${hm(hrsOf(e))}\nNote: ${e.notes || '-'}`);
     reloadPerson(who);
     sync('ok', 'Saved');
   } catch (err) { toast('Approval failed: ' + err.message, 'error'); sync('error', 'Error'); if (btn) { btn.disabled = false; btn.innerHTML = '&#10003; Approve'; } }
@@ -1131,7 +1153,11 @@ async function confirmDecline() {
     await resave(e, { approvalStatus: 'Declined', notes: `${stamp} ${e.notes || ''}`.trim() });
     closeModal('declineModal');
     toast(`Declined ${firstName(who)}'s request`);
-    notify(`TiL declined: ${who}`, `${isTaken(e) ? 'Time off' : 'TiL earned'} for ${who} was declined by ${me.name}.\n\nDate: ${fmtDate(dateOf(e), true)}\nTime: ${hm(hrsOf(e))}${reason ? `\nReason: ${reason}` : ''}`);
+    const what = isTaken(e) ? 'time off' : 'TiL earned';
+    notifyPerson(who, `Your TiL request was declined`,
+      `Hi ${firstName(who)}, your ${what} request was declined by ${me.name}.\n\nDate: ${fmtDate(dateOf(e), true)}\nTime: ${hm(hrsOf(e))}${reason ? `\nReason: ${reason}` : ''}`,
+      `TiL declined: ${who}`,
+      `${isTaken(e) ? 'Time off' : 'TiL earned'} for ${who} was declined by ${me.name}.\n\nDate: ${fmtDate(dateOf(e), true)}\nTime: ${hm(hrsOf(e))}${reason ? `\nReason: ${reason}` : ''}`);
     await reloadPerson(who);
   } catch (err) { toast('Decline failed: ' + err.message, 'error'); }
   finally { btn.disabled = false; btn.textContent = 'Decline request'; }
