@@ -560,7 +560,11 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
 // ═══════════════════════════════════════════════════════════════
 const API_URL      = 'https://script.google.com/macros/s/AKfycbzCvBhFSPyyoaVsui0DCxvGQQa0V7e_UCJ5LfqvcSysTHTFlNRcx4ewlET5TyouJ0ZYow/exec';
 const NOTIFY_EMAIL = 'aaaalnnnx2mlkff5mzsfknppxm@agentsoftware.slack.com'; // Amy Dawber (Slack)
-const FULL_DAY_HRS = 7.5;            // one working day of TiL
+// Working day is 9:00 AM - 5:30 PM with a 30 minute unpaid break = 8 paid hours.
+// A half day is 4 paid hours (9:00 AM - 1:00 PM, or 1:30 PM - 5:30 PM).
+const FULL_DAY_HRS = 8;              // one working day of TiL
+const HALF_DAY_HRS = 4;              // half a working day of TiL
+const OLD_FULL_DAY_HRS = 7.5;        // older entries were logged as 7.5h, still treat these as a full day
 const LS_USER  = 'til_trainer';
 const LS_CACHE = 'til_v4_cache';
 const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -958,7 +962,7 @@ function fieldErr(inputId, errId, bad) { if (inputId) $(inputId).classList.toggl
 // LOG TIL EARNED
 // ═══════════════════════════════════════════════════════════════
 function buildEarnChips() {
-  const opts = [[0.5,'30m'],[1,'1h'],[2,'2h'],[3.75,'Half day'],[7.5,'Full day']];
+  const opts = [[0.5,'30m'],[1,'1h'],[2,'2h'],[HALF_DAY_HRS,'Half day'],[FULL_DAY_HRS,'Full day']];
   $('earnChips').innerHTML = opts.map(([h,l]) => `<button type="button" class="chip" data-h="${h}">${l}</button>`).join('');
   $('earnChips').addEventListener('click', ev => { const b = ev.target.closest('.chip'); if (!b) return; setHM('earnH','earnM', num(b.dataset.h)); updateEarn(true); });
 }
@@ -1034,7 +1038,7 @@ function setTakeDur(d) {
   $('takeCustom').classList.toggle('hidden', d !== 'custom');
   updateTake();
 }
-function takeHours() { return takeDur === 'full' ? FULL_DAY_HRS : takeDur === 'half' ? FULL_DAY_HRS / 2 : readHM('takeH','takeM'); }
+function takeHours() { return takeDur === 'full' ? FULL_DAY_HRS : takeDur === 'half' ? HALF_DAY_HRS : readHM('takeH','takeM'); }
 function updateTake() {
   const s = stats(data[me.name] || []), h = takeHours();
   const after = s.balance - s.pTaken - h;
@@ -1059,7 +1063,7 @@ function renderAway() {
     return;
   }
   $('awayList').innerHTML = list.map(e => `<div class="away-item"><div class="avatar soft">${initials(e.trainer)}</div>
-    <div style="flex:1"><div class="away-name">${esc(e.trainer)}</div><div class="away-when">${hrsOf(e) >= FULL_DAY_HRS ? 'Full day' : hm(hrsOf(e))}</div></div>
+    <div style="flex:1"><div class="away-name">${esc(e.trainer)}</div><div class="away-when">${hrsOf(e) >= OLD_FULL_DAY_HRS ? 'Full day' : hm(hrsOf(e))}</div></div>
     ${statusOf(e) === 'Pending' ? '<span class="badge badge-pending">Pending</span>' : ''}</div>`).join('');
 }
 async function submitTake() {
