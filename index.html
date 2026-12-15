@@ -7,6 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
 :root{
   --s-navy:#12152A;--s-navy-mid:#1C2040;--s-navy-border:#2A2F52;
@@ -298,26 +300,10 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
   <div class="login-card">
     <div id="loginStep1">
       <div class="login-h">Welcome back</div>
-      <div class="login-sub" id="loginSub">Connecting to the sheet…</div>
-      <div class="login-status loading" id="loginStatus"><span class="dot"></span><span id="loginStatusText">Connecting to Users sheet…</span></div>
-      <div class="sugg-wrap">
-        <input class="inp" id="nameInput" type="text" placeholder="Start typing your name" autocomplete="off" disabled oninput="onNameSearch()" onfocus="onNameSearch()">
-        <div class="sugg" id="sugg"></div>
-      </div>
-      <button class="btn btn-primary btn-lg" style="margin-top:14px;" id="continueBtn" onclick="goToPin()" disabled>Continue</button>
-    </div>
-    <div id="loginStep2" class="hidden">
-      <div class="login-h" id="pinHello">Hi</div>
-      <div class="login-sub">Enter your 4-digit PIN</div>
-      <div class="pin-dots"><div class="pin-dot" id="pd0"></div><div class="pin-dot" id="pd1"></div><div class="pin-dot" id="pd2"></div><div class="pin-dot" id="pd3"></div></div>
-      <div class="pin-err" id="pinErr"></div>
-      <div class="numpad">
-        <button class="num" onclick="pinPress('1')">1</button><button class="num" onclick="pinPress('2')">2</button><button class="num" onclick="pinPress('3')">3</button>
-        <button class="num" onclick="pinPress('4')">4</button><button class="num" onclick="pinPress('5')">5</button><button class="num" onclick="pinPress('6')">6</button>
-        <button class="num" onclick="pinPress('7')">7</button><button class="num" onclick="pinPress('8')">8</button><button class="num" onclick="pinPress('9')">9</button>
-        <button class="num" onclick="pinPress('back')" aria-label="Delete">&larr;</button><button class="num" onclick="pinPress('0')">0</button>
-      </div>
-      <button class="btn btn-light btn-lg" style="margin-top:14px;" onclick="backToName()">Back</button>
+      <div class="login-sub" id="loginSub">Sign in with your Street Group or Agent Software Google account.</div>
+      <div class="login-status loading" id="loginStatus"><span class="dot"></span><span id="loginStatusText">Checking your sign in…</span></div>
+      <button class="btn btn-primary btn-lg" style="margin-top:14px;" id="googleBtn" onclick="googleSignIn()" disabled>Sign in with Google</button>
+      <button class="btn btn-light btn-lg hidden" style="margin-top:10px;" id="switchBtn" onclick="switchAccount()">Use a different account</button>
     </div>
   </div>
 </div>
@@ -615,7 +601,6 @@ const GO_LIVE_DATE  = '2026-11-20';  // TiL approved before the expiry rules sta
 const EXPIRY_MONTHS = 12;
 const WARN_DAYS     = 60;
 const APPROVED_STAMP_RE = /\s*\[TiL approved on (\d{4}-\d{2}-\d{2})\]\s*/;
-const LS_USER  = 'til_trainer';
 const LS_CACHE = 'til_v5_cache';
 const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const EARN_REASONS = ['Onsite Training','Online Training','Accounting Go-Live','Evening Demo','Weekend Session','Bank Holiday Cover','Travel Day','Support Visit','Other'];
@@ -633,7 +618,7 @@ let USERS = [], me = null, data = {};          // data[name] = entries[]
 let teamLoadedAt = 0, teamLoading = null;
 let myFilter = 'all', teamFilter = 'all', apprFilter = 'all';
 let selectedTrainer = null, chart = null, takeDur = 'full';
-let editing = null, declining = null, loginPick = null, pin = '';
+let editing = null, declining = null, auth = null;
 
 // ═══════════════════════════════════════════════════════════════
 // HELPERS
@@ -738,10 +723,15 @@ function soonText(c) {
 // API
 // ═══════════════════════════════════════════════════════════════
 async function api(params) {
-  const resp = await fetch(`${API_URL}?${new URLSearchParams(params)}`, { redirect: 'follow' });
+  // Every call carries proof of Google sign-in. The sheet checks it and refuses anything without it.
+  const qs = new URLSearchParams(params);
+  if (auth && auth.currentUser) qs.set('idToken', await auth.currentUser.getIdToken());
+  const resp = await fetch(`${API_URL}?${qs}`, { redirect: 'follow' });
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   const text = await resp.text();
-  try { return JSON.parse(text); } catch (_) { throw new Error('Unexpected response from the sheet'); }
+  let out; try { out = JSON.parse(text); } catch (_) { throw new Error('Unexpected response from the sheet'); }
+  if (out && out.success === false && (out.code === 'SIGN_IN' || out.code === 'NO_ACCESS')) { const e = new Error(out.error || 'Not signed in'); e.authCode = out.code; throw e; }
+  return out;
 }
 async function fetchLog(name) {
   const r = await api({ action: 'getTilLog', trainer: name });
@@ -774,7 +764,6 @@ document.addEventListener('DOMContentLoaded', () => {
   bindSeg('teamSeg', f => { teamFilter = f; renderTeamDetail(); });
   bindSeg('apprSeg', f => { apprFilter = f; renderApprovals(); });
   $('takeChips').addEventListener('click', ev => { const b = ev.target.closest('.chip'); if (!b) return; setTakeDur(b.dataset.d); });
-  document.addEventListener('click', ev => { if (!ev.target.closest('.sugg-wrap')) $('sugg').classList.remove('open'); });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open')); });
   document.querySelectorAll('.overlay').forEach(o => o.addEventListener('mousedown', ev => { if (ev.target === o) o.classList.remove('open'); }));
   // Clear a field's error as soon as it's filled in
@@ -793,55 +782,81 @@ function bindSeg(id, fn) {
   });
 }
 
-async function boot() {
-  loginStatus('loading', 'Connecting to Users sheet…');
-  try {
-    const r = await api({ action: 'getUsers' });
-    if (!r.success) throw new Error(r.error || 'getUsers failed');
-    USERS = (r.users || []).filter(u => u.active !== false)
-      .map(u => ({ name: String(u.name||'').trim(), email: String(u.email||'').trim(), pin: String(u.pin||'').trim(), role: String(u.role||'trainer').trim().toLowerCase() }))
-      .filter(u => u.name);
-    if (!USERS.length) { loginStatus('error', 'No active users found in the Users sheet.'); return; }
-  } catch (err) {
-    loginStatus('error', `Can't reach the sheet. <a href="#" onclick="boot();return false;" style="color:inherit;font-weight:700;">Try again</a>`);
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyCxbYo9H1n-sZtk-rdcqJWs0kDNJHTh0RQ',
+  authDomain: 'training-operations-dashboard.firebaseapp.com',
+  projectId: 'training-operations-dashboard',
+  storageBucket: 'training-operations-dashboard.firebasestorage.app',
+  messagingSenderId: '863068567521',
+  appId: '1:863068567521:web:20ca2546834e3384a004a0'
+};
+const ALLOWED_DOMAINS = ['agentsoftware.net', 'street.co.uk'];
+let loginRun = 0, enteredUid = null;
+
+function loginStatus(state, html) { const el = $('loginStatus'); el.className = 'login-status ' + state; $('loginStatusText').innerHTML = html; }
+function loginMessage(state, html, showButton, showSwitch) {
+  loginStatus(state, html);
+  $('googleBtn').disabled = !showButton; $('googleBtn').classList.toggle('hidden', !showButton);
+  $('switchBtn').classList.toggle('hidden', !showSwitch);
+}
+
+function boot() {
+  if (typeof firebase === 'undefined' || !firebase.auth) { loginMessage('error', 'Google sign-in could not load. Check your connection and refresh the page.', false, false); return; }
+  firebase.initializeApp(FIREBASE_CONFIG);
+  auth = firebase.auth();
+  auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+  auth.onAuthStateChanged(user => {
+    const run = ++loginRun;
+    if (!user) { enteredUid = null; loginMessage('ok', 'Not signed in yet', true, false); return; }
+    if (enteredUid === user.uid) return;
+    handleSignedIn(user, run);
+  });
+}
+
+function googleSignIn() {
+  if (!auth) return;
+  $('googleBtn').disabled = true;
+  const provider = new firebase.auth.GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  auth.signInWithPopup(provider).catch(err => {
+    const code = (err && err.code) || '';
+    const text = (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') ? 'Sign in was cancelled. Click the button when you are ready.'
+      : code === 'auth/popup-blocked' ? 'Your browser blocked the Google sign-in window. Allow pop-ups for this site, then try again.'
+      : `Sign in did not work (${esc(code || (err && err.message) || 'unknown error')}). Please try again.`;
+    loginMessage('error', text, true, false);
+  });
+}
+function switchAccount() { if (auth) auth.signOut(); }
+
+async function handleSignedIn(user, run) {
+  const email = String(user.email || '').trim().toLowerCase();
+  const domain = email.split('@')[1] || '';
+  if (!user.emailVerified || !ALLOWED_DOMAINS.includes(domain)) {
+    await auth.signOut();
+    loginMessage('error', `${esc(email || 'That account')} cannot be used here. Please sign in with your @street.co.uk or @agentsoftware.net Google account.`, true, false);
     return;
   }
-  let saved = null; try { saved = localStorage.getItem(LS_USER); } catch (_) {}
-  const u = saved && USERS.find(x => x.name === saved);
-  if (u) return loginSuccess(u);
-  loginStatus('ok', `${USERS.length} people loaded`);
-  $('loginSub').textContent = 'Find your name to sign in';
-  $('nameInput').disabled = false; $('nameInput').focus();
+  loginMessage('loading', 'Signing you in…', false, false);
+  try {
+    const r = await api({ action: 'getUsers' });
+    if (run !== loginRun) return;
+    if (!r.success) throw new Error(r.error || 'getUsers failed');
+    USERS = (r.users || []).filter(u => u.active !== false)
+      .map(u => ({ name: String(u.name||'').trim(), email: String(u.email||'').trim().toLowerCase(), role: String(u.role||'trainer').trim().toLowerCase() }))
+      .filter(u => u.name);
+    const mine = USERS.filter(u => u.email === email);
+    if (mine.length !== 1) { loginMessage('error', `You are signed in as ${esc(email)}, but this account is not set up yet. Ask Amy to add your email address to the users list.`, false, true); return; }
+    enteredUid = user.uid;
+    loginSuccess(mine[0]);
+  } catch (err) {
+    if (run !== loginRun) return;
+    if (err && err.authCode === 'NO_ACCESS') { loginMessage('error', `You are signed in as ${esc(email)}, but this account is not set up yet. Ask Amy to add your email address to the users list.`, false, true); return; }
+    loginMessage('error', `Could not sign you in. <a href="#" onclick="handleSignedIn(auth.currentUser, loginRun);return false;" style="color:inherit;font-weight:700;">Try again</a>`, false, true);
+  }
 }
-function loginStatus(state, html) { const el = $('loginStatus'); el.className = 'login-status ' + state; $('loginStatusText').innerHTML = html; }
-function onNameSearch() {
-  const q = $('nameInput').value.trim().toLowerCase(), box = $('sugg');
-  loginPick = null; $('continueBtn').disabled = true;
-  if (!q) { box.classList.remove('open'); return; }
-  const m = USERS.filter(u => u.name.toLowerCase().includes(q));
-  box.innerHTML = m.length ? m.map(u => `<div class="sugg-item" onclick="pickUser('${jsq(u.name)}')"><div class="avatar">${initials(u.name)}</div>${esc(u.name)}<span class="badge badge-role" style="margin-left:auto">${esc(u.role)}</span></div>`).join('')
-                           : '<div class="sugg-none">No matching names</div>';
-  box.classList.add('open');
-}
-function pickUser(n) { loginPick = USERS.find(u => u.name === n); $('nameInput').value = n; $('sugg').classList.remove('open'); $('continueBtn').disabled = !loginPick; }
-function goToPin() { if (!loginPick) return; pin = ''; drawPin(); $('pinErr').textContent = ''; $('pinHello').textContent = `Hi ${firstName(loginPick.name)}`; $('loginStep1').classList.add('hidden'); $('loginStep2').classList.remove('hidden'); }
-function backToName() { pin = ''; $('loginStep2').classList.add('hidden'); $('loginStep1').classList.remove('hidden'); }
-function pinPress(k) {
-  if (k === 'back') { pin = pin.slice(0,-1); drawPin(); return; }
-  if (pin.length >= 4) return;
-  pin += k; drawPin();
-  if (pin.length === 4) setTimeout(checkPin, 140);
-}
-function drawPin(err) { for (let i = 0; i < 4; i++) { const d = $('pd'+i); d.classList.toggle('filled', i < pin.length); d.classList.toggle('error', !!err); } }
-function checkPin() {
-  if (!loginPick.pin) { $('pinErr').textContent = "Your PIN hasn't been set yet. Ask Amy to activate your login."; pin = ''; setTimeout(drawPin, 400); return; }
-  if (pin === loginPick.pin) return loginSuccess(loginPick);
-  drawPin(true); $('pinErr').textContent = 'Incorrect PIN, try again';
-  setTimeout(() => { pin = ''; drawPin(); $('pinErr').textContent = ''; }, 1100);
-}
+
 function loginSuccess(u) {
   me = u;
-  try { localStorage.setItem(LS_USER, u.name); } catch (_) {}
   $('loginScreen').classList.add('hidden');
   $('app').classList.remove('hidden'); $('sidebar').classList.remove('hidden');
   $('goLiveTxt').textContent = fmtDate(GO_LIVE_DATE, true); $('noticeBar').classList.remove('hidden');
@@ -854,8 +869,8 @@ function loginSuccess(u) {
 }
 function signOut() {
   if (!confirm('Sign out of the TiL Tracker?')) return;
-  try { localStorage.removeItem(LS_USER); } catch (_) {}
-  location.reload();
+  const done = () => location.reload();
+  if (auth) auth.signOut().then(done, done); else done();
 }
 
 // ═══════════════════════════════════════════════════════════════
